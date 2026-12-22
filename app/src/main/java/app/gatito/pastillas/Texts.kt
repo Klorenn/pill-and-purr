@@ -27,7 +27,7 @@ fun Med.scheduleText(): String = when (repeat) {
 /** Mensajes para compartir: nunca incluyen medicamentos, dosis ni horarios. */
 fun Plan.dayMessage(today: LocalDate): String =
     "¡Hoy completé todas mis tomas! Llevo ${plural(streaks(today).current, "día", "días")} de racha 🐱"
-fun Plan.cafeMessage(): String = "¡Completé una semana y me gané un ${prefs.prize}! ☕"
+fun prizeMessage(prize: String): String = if (prize == COFFEE) "¡Completé una semana y me gané un cafecito! ☕" else "¡Completé una semana! Mi premio: $prize 🎁"
 
 /** Mensajes del gato: se enoja si hay atraso, pero nunca sugiere tomar de más. */
 private val FIRST = listOf("¡Miau! Ya toca", "Un ratito para ti", "Es hora de tu toma", "Te acompaño con tu toma")

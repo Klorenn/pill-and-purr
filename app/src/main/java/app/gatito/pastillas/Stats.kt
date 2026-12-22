@@ -34,8 +34,8 @@ fun Plan.cafeBoxes(today: LocalDate): Int = streaks(today).current.let { c ->
 }
 
 /** `seen` es cuántos canjes había al mostrar el botón: un doble toque no gasta dos cafés. */
-fun Plan.redeem(today: LocalDate, seen: Int, now: java.time.LocalDateTime): Plan =
-    if (seen != redemptions.size || cafes(today) == 0) this else copy(redemptions = redemptions + Redemption(redemptions.size + 1, now))
+fun Plan.redeem(today: LocalDate, seen: Int, now: java.time.LocalDateTime, prize: String = COFFEE): Plan =
+    if (seen != redemptions.size || cafes(today) == 0) this else copy(redemptions = redemptions + Redemption(redemptions.size + 1, now, prize))
 
 fun Plan.achieved(today: LocalDate): List<Int> = streaks(today).best.let { b -> MILESTONES.filter { b >= it } }
 

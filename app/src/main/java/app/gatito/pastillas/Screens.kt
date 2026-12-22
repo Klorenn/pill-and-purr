@@ -62,7 +62,7 @@ private fun MainActivity.today(box: LinearLayout) = ui.run {
             plan.activeMeds.isEmpty() -> "Cuéntame qué tomas y te acompaño"
             complete -> "¡Completaste todo por hoy!"
             plan.complaint(today) != null -> plan.complaint(today)!!
-            cafes > 0 -> if (cafes == 1) "Tienes un ${plan.prefs.prize} esperándote" else "Tienes $cafes premios esperándote"
+            cafes > 0 -> if (cafes == 1) "Tienes un ${plan.prefs.reward} esperándote" else "Tienes $cafes premios esperándote"
             doses.isEmpty() -> "Hoy no hay tomas programadas"
             else -> "Aquí te espero, sin prisa"
         }, 15f, center = true), lp(top = 2))
@@ -92,7 +92,7 @@ private fun MainActivity.today(box: LinearLayout) = ui.run {
             addView(text("${if (m.stock == 1) "Queda" else "Quedan"} ${m.stock} de ${m.name}. Toca para actualizar.", 14f, t.title), lp(0, weight = 1f, start = 10)) }, t.slot) { editMed(m.id) }, lp(top = 12))
     }
 
-    card(box, "Racha de ${plural(s.current, "día", "días")}") { cafeProgress(this); if (cafes > 0) addView(button("canjear mi ${plan.prefs.prize}") { redeem() }, lp(top = 10)) }
+    card(box, "Racha de ${plural(s.current, "día", "días")}") { cafeProgress(this); if (cafes > 0) addView(button("canjear mi ${plan.prefs.reward}") { redeem() }, lp(top = 10)) }
     card(box, "Día ${plan.goalDay(today)} de ${plan.goalDays}") { addView(image(Art(t, d).dots(plan.goalDots(today)), "${plan.goalDots(today).count { it }} días completos de ${plan.goalDays}"), lp()) }
 }
 
@@ -110,10 +110,13 @@ private fun MainActivity.meter(v: Float) = View(this).apply {
 private fun MainActivity.cafeProgress(box: LinearLayout) = ui.run {
     val today = Store.today(); val n = plan.cafeBoxes(today)
     box.addView(image(Art(t, d).boxes(n, plan.cafes(today)), "$n de $DAYS_PER_CAFE días"), lp())
-    box.addView(text(if (n == DAYS_PER_CAFE) "¡Siete días seguidos!" else if (plan.streakLost(today)) "Se cortó la racha. Completa 7 días seguidos para ganar tu ${plan.prefs.prize}." else "${if (n == DAYS_PER_CAFE - 1) "Falta" else "Faltan"} ${plural(DAYS_PER_CAFE - n, "día", "días")} para el siguiente ${plan.prefs.prize}", 14f), lp(top = 6))
+    box.addView(text(if (n == DAYS_PER_CAFE) "¡Siete días seguidos!" else if (plan.streakLost(today)) "Se cortó la racha. Completa 7 días seguidos para ganar tu ${plan.prefs.reward}." else "${if (n == DAYS_PER_CAFE - 1) "Falta" else "Faltan"} ${plural(DAYS_PER_CAFE - n, "día", "días")} para el siguiente ${plan.prefs.reward}", 14f), lp(top = 6))
 }
 
-private fun MainActivity.redeem() = try { Share.redeem(this, plan.redemptions.size) } catch (_: Exception) { ui.problem("No se pudo abrir WhatsApp. Tu ${plan.prefs.prize} sigue disponible.") }
+private fun MainActivity.redeem() {
+    fun failed() = ui.problem("No se pudo abrir WhatsApp. Tu ${plan.prefs.reward} sigue disponible.")
+    try { Share.redeem(this, plan.redemptions.size) { failed() } } catch (_: Exception) { failed() }
+}
 
 fun MainActivity.doseRow(day: LocalDate, x: Dose): View = ui.run {
     val med = plan.meds.firstOrNull { it.id == x.medId }
@@ -230,11 +233,22 @@ fun MainActivity.rewards(box: LinearLayout) = ui.run {
     box.addView(text("Recompensas", 28f, t.title, true))
     card(box) {
         addView(CatView(a, plan.prefs.pet, plan.mood(today), hat, prop, plan.prefs.animations), lp(h = 190))
-        addView(text(if (cafes > 0) plural(cafes, "${plan.prefs.prize} disponible", "premios disponibles") else "Tu siguiente ${plan.prefs.prize} viene en camino", 20f, t.title, true, true), lp(top = 8))
+        addView(text(if (cafes > 0) plural(cafes, "${plan.prefs.reward} disponible", "premios disponibles") else "Tu siguiente ${plan.prefs.reward} viene en camino", 20f, t.title, true, true), lp(top = 8))
         cafeProgress(this)
         if (cafes > 0) addView(button("canjear por WhatsApp") { redeem() }, lp(top = 12))
         if (plan.prefs.phone.isBlank()) addView(setting("¿Quién te lo invita?", "Elegir contacto") { pickContact() }, lp(top = 10))
         addView(text("Ganas uno por cada 7 días seguidos con todas tus tomas. Si falta una, la racha se corta y las casillas vuelven a cero. Los que ya ganaste se quedan.", 13f), lp(top = 10))
+    }
+    card(box, "Tu premio cada 7 días") {
+        val pick = plan.prefs.pickPrize
+        addView(tiles(listOf(
+            tile(PrizeIcons.coffee, "Siempre café", "Un cafecito cada semana", !pick) { if (pick) prefs { copy(pickPrize = false) } },
+            tile(PrizeIcons.gift, "Elegir premio", "Decides al canjear", pick) { if (!pick) prefs { copy(pickPrize = true) } },
+        )), lp())
+        if (pick) {
+            addView(text("Puedes elegir entre estos o escribir otro:", 13f), lp(top = 12))
+            addView(row().apply { PRIZES.forEach { addView(image(Pixel.sticker(PrizeIcons.of(it), dp(40)), it.cap()), lp(0, 40, 1f)) } }, lp(top = 6))
+        }
     }
     card(box, "Accesorios") {
         fun shelf(title: String, list: List<Accessory>, now: String, pick: (String) -> Unit) {
@@ -260,7 +274,7 @@ fun MainActivity.rewards(box: LinearLayout) = ui.run {
     }
     card(box, "Historial de canjes") {
         if (plan.redemptions.isEmpty()) addView(text("Aquí verás tus canjes.", 14f))
-        plan.redemptions.reversed().forEach { addView(text("${plan.prefs.prize.cap()} ${it.id} · ${it.at.toLocalDate().format(LONG_DATE)}", 15f, t.title), lp(top = 4)) }
+        plan.redemptions.reversed().forEach { addView(row().apply { addView(image(Pixel.sticker(PrizeIcons.of(it.prize), dp(36))), lp(36, 36)); addView(column().apply { addView(text(it.prize.cap(), 15f, t.title)); addView(text(it.at.toLocalDate().format(LONG_DATE), 12.5f)) }, lp(0, weight = 1f, start = 10)) }, lp(top = 8)) }
         if (plan.redemptions.isNotEmpty()) addView(button("volver a enviar el último mensaje", false) { Share.resend(this@rewards) }, lp(top = 12))
     }
 }
@@ -284,11 +298,10 @@ fun MainActivity.settings(box: LinearLayout) = ui.run {
         val old = plan.meds.filter { it.archived }
         if (old.isNotEmpty()) { put(text("Archivados", 14f), 14); old.forEach { put(line(it)) } }
     }
-    section("Tú y tu contacto", listOf(q.name, q.contact).filter { it.isNotBlank() }.joinToString(" · ").ifBlank { "nombre, WhatsApp, premio y meta" }) {
+    section("Tú y tu contacto", listOf(q.name, q.contact).filter { it.isNotBlank() }.joinToString(" · ").ifBlank { "nombre, WhatsApp y meta" }) {
         put(setting("Nombre", q.name.ifBlank { "Agregar" }) { ask("¿Cómo te llamas?", q.name, "Tu nombre", InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_WORDS) { prefs { copy(name = it) } } })
         put(setting("Contacto favorito", q.contact.ifBlank { "Elegir" }) { pickContact() })
         put(setting("WhatsApp", if (q.phone.isBlank()) "Agregar" else "+${q.phone}") { askPhone() })
-        put(setting("Premio cada 7 días", q.prize) { ask("¿Qué premio quieres?", q.prize, "cafecito", error = { if (it.isBlank()) "Escribe un premio" else null }) { prefs { copy(prize = it) } } })
         put(setting("Meta", plural(plan.goalDays, "día", "días")) { ask("¿De cuántos días es tu meta?", "${plan.goalDays}", "90", InputType.TYPE_CLASS_NUMBER, { if ((it.toIntOrNull() ?: 0) in 1..366) null else "Entre 1 y 366" }) { v -> change { it.copy(goalDays = v.toInt()) } } })
         put(setting("Primer día de la meta", plan.start.format(LONG_DATE)) { DatePickerDialog(this@settings, { _, y, m, d -> change { it.copy(start = LocalDate.of(y, m + 1, d)) } }, plan.start.year, plan.start.monthValue - 1, plan.start.dayOfMonth).show() })
     }

@@ -44,10 +44,153 @@ val PROPS = listOf(
     Accessory("trophy", "trofeo", 365, Sprite("KKKKKKKKK", "KYKYLYKYK", "KYKYLYKYK", ".KKYLYKK.", "...KYK...", "...KYK...", "..KYYYK..", "..KKKKK..")),
 )
 
+/** Iconos de los premios. */
+object PrizeIcons {
+    val coffee = Sprite(
+        "...M....M.......",
+        "..M....M........",
+        "...M....M.......",
+        "................",
+        ".KKKKKKKKKKK....",
+        ".KCCCCCCCCCK....",
+        ".KwooooooooKKK..",
+        ".KwooooooooK..K.",
+        ".KwooPoPoooK..K.",
+        ".KwooPPPoooK..K.",
+        ".KooooPooooKKK..",
+        ".KooooooooOK....",
+        "..KoooooOOK.....",
+        "KKKKKKKKKKKKK...",
+        "KOOOOOOOOOOOK...",
+        ".KKKKKKKKKKK....",
+    )
+    val cake = Sprite(
+        ".......KK.......",
+        "......KRRK......",
+        "......KRRK......",
+        "....KKKKKKKK....",
+        "...KwwwwwwwwK...",
+        "..KwwwwwwwwwwK..",
+        ".KPPwPPPwPPwPPK.",
+        ".KOOPOOOPOOPOOK.",
+        ".KOOOOOOOOOOOOK.",
+        ".KwwwwwwwwwwwwK.",
+        ".KOOOOOOOOOOOOK.",
+        ".KOOOOOOOOOOOOK.",
+        "KKKKKKKKKKKKKKKK",
+        "KMMMMMMMMMMMMMMK",
+        ".KKKKKKKKKKKKKK.",
+    )
+    val iceCream = Sprite(
+        ".....KKKKK......",
+        "....KPPPPPK.....",
+        "...KPwPPPPPK....",
+        "...KPPPPPPPK....",
+        "..KKPPPPPPPKK...",
+        ".KooKPPPPPKooK..",
+        ".KowooKKKooooK..",
+        ".KooooooooooOK..",
+        "..KKKKKKKKKKK...",
+        "...KOYOYOYOK....",
+        "...KYOYOYOYK....",
+        "....KYOYOYK.....",
+        "....KOYOYOK.....",
+        ".....KYOYK......",
+        "......KOK.......",
+        ".......K........",
+    )
+    val ramen = Sprite(
+        "..........KK..K.",
+        ".........KOK.KOK",
+        ".........KOKKOK.",
+        "........KOKKOK..",
+        "..KKKKKKKOKOKKK.",
+        ".KYLYwwwKOKOGYK.",
+        ".KLYwYYwYLYGGLK.",
+        "KKKKKKKKKKKKKKKK",
+        "KRRRRRRRRRRRRRRK",
+        "KRwRwRwRwRwRwRRK",
+        "KRRwRwRwRwRwRRRK",
+        ".KRRRRRRRRRRRRK.",
+        "..KRRRRRRRRRRK..",
+        "...KKRRRRRRKK...",
+        "....KwwwwwwK....",
+        ".....KKKKKK.....",
+    )
+    val popcorn = Sprite(
+        "....KKK.KKK...",
+        "...KLwLKLwLK..",
+        "..KLwwLwLwwLK.",
+        "..KLLwwLwwLLK.",
+        ".KLwLLwwLLwLLK",
+        ".KKKKKKKKKKKKK",
+        ".KRRwwRRRwwRRK",
+        ".KRRwwRRRwwRRK",
+        "..KRwwRRRwwRK.",
+        "..KRwwRRRwwRK.",
+        "..KRwwRRRwwRK.",
+        "..KRRwRRRwRRK.",
+        "...KRwRRRwRK..",
+        "...KRwRRRwRK..",
+        "...KKKKKKKKK..",
+    )
+    val lotus = Sprite(
+        ".......KK.......",
+        "......KPPK......",
+        ".KK..KPPPPK..KK.",
+        ".KPKKPPwPPPKKPK.",
+        ".KPPKPwPPPPKPPK.",
+        "KKPPPKPPPPKPPPKK",
+        "KPKPPKPPPPKPPKPK",
+        "KPPKPPKPPKPPKPPK",
+        ".KPPKPKPPKPKPPK.",
+        "..KRPPRYYRPPRK..",
+        "...KKRRYYRRKK...",
+        "..GGGKKKKKKGGG..",
+        ".GGGGGGGGGGGGGG.",
+        "...GGGG..GGGG...",
+    )
+    val gift = Sprite(
+        "...KKK....KKK...",
+        "..KYYYK..KYYYK..",
+        "..KYKYYKKYYKYK..",
+        "...KYYYYYYYYK...",
+        ".KKKKKKKKKKKKKK.",
+        ".KPPPPPYYPPPPPK.",
+        ".KPwPPPYYPPPPPK.",
+        ".KKKKKKKKKKKKKK.",
+        "..KRRRRYYRRRRK..",
+        "..KRPRRYYRRRRK..",
+        "..KRPRRYYRRRRK..",
+        "..KRRRRYYRRRRK..",
+        "..KRRRRYYRRRRK..",
+        "..KKKKKKKKKKKK..",
+    )
+    val pencil = Sprite(
+        "...........KKK..",
+        "..........KPPPK.",
+        ".........KMPPPK.",
+        "........KYKMPPK.",
+        ".......KYYYKMK..",
+        "......KYLYYYK...",
+        ".....KYLYYYK....",
+        "....KYLYYYK.....",
+        "...KYLYYYK......",
+        "..KoYYYYK.......",
+        "..KooYYK........",
+        ".KoooKK.........",
+        ".KKoK...........",
+        ".KKK............",
+    )
+
+    private val byName = mapOf(COFFEE to coffee, "postre" to cake, "helado" to iceCream, "salida a almorzar" to ramen, "ida al cine" to popcorn, "masaje" to lotus)
+    fun of(prize: String) = byName[prize] ?: gift
+}
+
 object Pixel {
     private val colors = mapOf(
         'K' to 0xFF1A1A1A.toInt(), 'P' to 0xFFF08A9B.toInt(), 'R' to 0xFFD9536F.toInt(), 'V' to 0xFF7B5CC4.toInt(), 'Y' to 0xFFF5C15C.toInt(),
-        'L' to 0xFFFFF0B8.toInt(), 'G' to 0xFF7FA650.toInt(), 'O' to 0xFFC97B4A.toInt(), 'o' to CREAM, 'w' to 0xFFFFFFFF.toInt(),
+        'L' to 0xFFFFF0B8.toInt(), 'G' to 0xFF7FA650.toInt(), 'O' to 0xFFC97B4A.toInt(), 'C' to 0xFF7A4526.toInt(), 'M' to 0xFFB4B9C6.toInt(), 'o' to CREAM, 'w' to 0xFFFFFFFF.toInt(),
     )
 
     /** Dibuja con la esquina superior izquierda en (x, y). `outline` agrega el borde crema de las animaciones. */
@@ -57,6 +200,12 @@ object Pixel {
         if (outline > 0) { p.color = CREAM; each { a, b, _ -> c.drawRect(a - outline, b - outline, a + cell + outline, b + cell + outline, p) } }
         // Medio píxel de traslape evita rayas entre celdas.
         each { a, b, ch -> p.color = if (ch == '#') main else colors[ch] ?: main; c.drawRect(a, b, a + cell + .5f, b + cell + .5f, p) }
+    }
+
+    /** Con borde crema, como los gatos: se distingue sobre cualquier fondo. */
+    fun sticker(s: Sprite, size: Int): Bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888).also {
+        val cell = maxOf(1, size / (maxOf(s.w, s.h) + 2)).toFloat()
+        draw(Canvas(it), s, (size - s.w * cell) / 2, (size - s.h * cell) / 2, cell, CREAM, cell)
     }
 
     fun bitmap(s: Sprite, size: Int, main: Int): Bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888).also {

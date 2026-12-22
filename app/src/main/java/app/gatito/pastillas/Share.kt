@@ -1,6 +1,7 @@
 package app.gatito.pastillas
 
 import android.app.Activity
+import android.app.AlertDialog
 import android.app.PendingIntent
 import android.content.ActivityNotFoundException
 import android.content.ClipData
@@ -17,7 +18,9 @@ import android.graphics.Typeface
 import android.net.Uri
 import android.os.Bundle
 import android.os.ParcelFileDescriptor
+import android.text.InputType
 import android.provider.OpenableColumns
+import android.widget.ScrollView
 import android.widget.Toast
 import java.io.File
 import java.time.LocalDate
@@ -35,18 +38,40 @@ object Share {
         return launch(a, WHATSAPP.map { Intent(Intent.ACTION_VIEW, uri).setPackage(it) } + other)
     }
 
-    /** Registra el canje solo si se abrió la app de mensajes. `seen` evita gastar dos cafés con un doble toque. */
-    fun redeem(a: Activity, seen: Int) {
+    /** Con «siempre café» canjea directo; si no, primero pregunta qué premio. `done` se llama siempre al terminar. */
+    fun redeem(a: Activity, seen: Int, done: () -> Unit = {}, failed: () -> Unit) {
+        fun send(prize: String) { try { claim(a, seen, prize) } catch (_: Exception) { failed() } }
+        val p = Store.load(a)
+        if (!p.prefs.pickPrize || p.cafes(Store.today()) == 0) { send(COFFEE); done(); return }
+        val ui = Ui(a, Store.colors(a, p), p.prefs.pet)
+        val list = (PRIZES + p.prefs.prize).distinct()
+        var other = false
+        lateinit var dialog: AlertDialog
+        val cards = list.map { x -> ui.tile(PrizeIcons.of(x), x) { send(x); dialog.dismiss() } } + ui.tile(PrizeIcons.pencil, "Otro…") {
+            other = true; dialog.dismiss()
+            ui.ask("¿Qué premio quieres?", "", "Escribe tu premio", InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES, { if (it.isBlank()) "Escribe un premio" else null }) { send(it.take(40)) }
+                .setOnDismissListener { done() }
+        }
+        val box = ui.column(16).apply {
+            addView(ui.text("¡Elige tu premio!", 22f, ui.t.title, true, true), ui.lp()); addView(ui.text("Te lo ganaste con 7 días seguidos.", 14f, center = true), ui.lp(top = 2)); addView(ui.tiles(cards), ui.lp(top = 12))
+            addView(ui.button("ahora no", false) { dialog.dismiss() }, ui.lp(top = 12))
+        }
+        dialog = AlertDialog.Builder(a, ui.dialogTheme).setView(ScrollView(a).apply { addView(box) }).setOnDismissListener { if (!other) done() }.create()
+        dialog.show(); dialog.window?.setBackgroundDrawable(ui.box(ui.t.card))
+    }
+
+    /** Registra el canje solo si se abrió la app de mensajes. `seen` evita gastar dos premios con un doble toque. */
+    private fun claim(a: Activity, seen: Int, prize: String) {
         val p = Store.load(a)
         val fresh = seen == p.redemptions.size
         if (fresh && p.cafes(Store.today()) == 0) return
-        if (text(a, p.prefs.phone, p.cafeMessage()) && fresh) {
-            Store.update(a) { it.redeem(Store.today(), seen, LocalDateTime.now().withNano(0)) }
+        if (text(a, p.prefs.phone, prizeMessage(prize)) && fresh) {
+            Store.update(a) { x -> x.redeem(Store.today(), seen, LocalDateTime.now().withNano(0), prize).let { if (x.prefs.pickPrize) it.copy(prefs = it.prefs.copy(prize = prize)) else it } }
             Store.changed(a)
         }
     }
 
-    fun resend(a: Activity) { val p = Store.load(a); text(a, p.prefs.phone, p.cafeMessage()) }
+    fun resend(a: Activity) { val p = Store.load(a); text(a, p.prefs.phone, prizeMessage(p.redemptions.last().prize)) }
 
     fun day(a: Activity, message: String) {
         val p = Store.load(a); val today = Store.today()
@@ -102,9 +127,8 @@ object Share {
 class ShareActivity : Activity() {
     override fun onCreate(b: Bundle?) {
         super.onCreate(b)
-        try { Share.redeem(this, intent.getIntExtra("seen", -1)) }
-        catch (_: Exception) { Toast.makeText(this, "No se pudo compartir. Abre Pill & Purr.", Toast.LENGTH_LONG).show() }
-        finish()
+        fun failed() = Toast.makeText(this, "No se pudo compartir. Abre Pill & Purr.", Toast.LENGTH_LONG).show()
+        try { Share.redeem(this, intent.getIntExtra("seen", -1), ::finish) { failed() } } catch (_: Exception) { failed(); finish() }
     }
 
     companion object {

@@ -90,7 +90,7 @@ private class WidgetRenderer(private val c: Context, private val p: Plan, privat
         if (size != Size.SMALL) label(R.id.text, when {
             p.activeMeds.isEmpty() -> "Toca para agregar tus tomas"
             complaint != null -> "Hoy: $taken de ${doses.size}"
-            cafes > 0 -> "Tienes ${plural(cafes, p.prefs.prize, "premios")} por canjear"
+            cafes > 0 -> "Tienes ${plural(cafes, p.prefs.reward, "premios")} por canjear"
             low.isNotEmpty() -> if (hidden || low.size > 1) "Queda poco inventario" else "${if (low[0].stock == 1) "Queda" else "Quedan"} ${low[0].stock} de ${low[0].name}"
             p.streakLost(today) -> "Se cortó la racha: 0 de 7"
             else -> "Racha: ${plural(streak.current, "día", "días")}"
@@ -109,7 +109,7 @@ private class WidgetRenderer(private val c: Context, private val p: Plan, privat
                 if (boxes) {
                     val n = p.cafeBoxes(today)
                     v.setImageViewBitmap(R.id.cafes, art.boxes(n, cafes))
-                    v.setContentDescription(R.id.cafes, "$n de $DAYS_PER_CAFE días para el siguiente ${p.prefs.prize}")
+                    v.setContentDescription(R.id.cafes, "$n de $DAYS_PER_CAFE días para el siguiente ${p.prefs.reward}")
                 }
             }
             val free = if (size == Size.LARGE) h - 32 - 104 - (if (boxes) 44 else 0) else h - 28 - 50
@@ -169,7 +169,7 @@ private class WidgetRenderer(private val c: Context, private val p: Plan, privat
         val list = buildList {
             if (p.activeMeds.isEmpty()) add("agregar" to PillWidget.open(c))
             if (small && next != null) add("tomé la de ${shortTime(next.time)}" to PillReceiver.mark(c, today, next.key, Status.TAKEN))
-            if (cafes > 0) add((if (small) "canjear" else "canjear ${p.prefs.prize}") to ShareActivity.redeem(c, p.redemptions.size))
+            if (cafes > 0) add((if (small) "canjear" else "canjear ${p.prefs.reward}") to ShareActivity.redeem(c, p.redemptions.size))
             if (complete) add("compartir" to ShareActivity.day(c))
         }.take(if (small) 1 else 2)
         show(R.id.buttons, list.isNotEmpty())

@@ -30,10 +30,11 @@ object Codec {
                 }))
             }
         })
+        .put("redemptionPrizes", JSONArray(p.redemptions.map { it.prize }))
         .put("prefs", p.prefs.run {
             JSONObject().put("pet", pet.name).put("name", name).put("mode", mode.name).put("palette", palette.name).put("animations", animations).put("privacy", privacy)
                 .put("hideNames", hideNames).put("widgetCat", widgetCat).put("widgetCafes", widgetCafes).put("widgetOpacity", widgetOpacity)
-                .put("catMessages", catMessages).put("hat", hat).put("prop", prop).put("contact", contact).put("phone", phone).put("prize", prize).put("widgetTip", widgetTip).put("card", card.run {
+                .put("catMessages", catMessages).put("hat", hat).put("prop", prop).put("contact", contact).put("phone", phone).put("prize", prize).put("pickPrize", pickPrize).put("widgetTip", widgetTip).put("card", card.run {
                     JSONObject().put("pet", pet?.name ?: "").put("pose", pose.name).put("palette", palette?.name ?: "").put("light", light?.toString() ?: "").put("square", square)
                         .put("title", title).put("streak", streak).put("progress", progress).put("date", date).put("name", name).put("accessories", accessories) })
         }).toString()
@@ -61,14 +62,17 @@ object Codec {
         }
         val s = o.getJSONObject("snoozes")
         val q = o.getJSONObject("prefs")
+        val prizes = o.optJSONArray("redemptionPrizes")?.strings()
         return Plan(
-            meds, days, o.getJSONArray("redemptions").strings().mapIndexed { i, t -> Redemption(i + 1, LocalDateTime.parse(t)) },
+            meds, days, o.getJSONArray("redemptions").strings().mapIndexed { i, t -> Redemption(i + 1, LocalDateTime.parse(t), prizes?.getOrNull(i) ?: q.getString("prize")) },
             o.getInt("bonusCafes").coerceAtLeast(0), o.getJSONArray("celebrated").ints().toSet(),
             s.keys().asSequence().associateWith { LocalDateTime.parse(s.getString(it)) }, LocalDate.parse(o.getString("start")), o.getInt("goalDays").coerceIn(1, 366),
             Prefs(
                 Pet.entries.firstOrNull { it.name == q.optString("pet") } ?: Pet.PADME, q.getString("name"), Mode.valueOf(q.getString("mode")), Palette.valueOf(q.getString("palette")), q.getBoolean("animations"), q.getBoolean("privacy"),
                 q.getBoolean("hideNames"), q.getBoolean("widgetCat"), q.getBoolean("widgetCafes"), q.getInt("widgetOpacity").coerceIn(0, 100), q.getBoolean("catMessages"),
-                q.getString("hat"), q.getString("prop"), q.getString("contact"), q.getString("phone").filter { it.isDigit() }, q.getString("prize"), q.optBoolean("widgetTip", true),
+                q.getString("hat"), q.getString("prop"), q.getString("contact"), q.getString("phone").filter { it.isDigit() }, q.getString("prize"),
+                // Antes de la 2.4 se escribía un solo premio: si no era café, se respeta como elección.
+                q.optBoolean("pickPrize", q.getString("prize") != COFFEE), q.optBoolean("widgetTip", true),
                 q.optJSONObject("card")?.let(::card) ?: CardStyle(),
             ),
         )
@@ -97,8 +101,8 @@ object Codec {
         }
         val theme = o.optString("theme", "AZUL")
         val plan = Plan(
-            meds, days, List(o.getInt("claimed")) { Redemption(it + 1, (last ?: start).atTime(12, 0)) }, start = start, goalDays = o.getInt("totalDays"),
-            prefs = Prefs(name = o.getString("name"), phone = o.getString("phone"), prize = o.getString("prize"),
+            meds, days, List(o.getInt("claimed")) { Redemption(it + 1, (last ?: start).atTime(12, 0), o.getString("prize")) }, start = start, goalDays = o.getInt("totalDays"),
+            prefs = Prefs(name = o.getString("name"), phone = o.getString("phone"), prize = o.getString("prize"), pickPrize = o.getString("prize") != COFFEE,
                 palette = Palette.entries.firstOrNull { it.name == theme } ?: Palette.AZUL, mode = if (theme == "ROSADO") Mode.LIGHT else Mode.DARK),
         )
         // Antes bastaban 7 días sueltos: los cafés ya ganados así se conservan.

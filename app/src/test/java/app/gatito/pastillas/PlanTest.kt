@@ -150,7 +150,7 @@ class PlanTest {
     @Test fun textosSinDatosMedicos() {
         val p = plan(a, b).run(0, 5)
         assertEquals("¡Hoy completé todas mis tomas! Llevo 5 días de racha 🐱", p.dayMessage(d.plusDays(4)))
-        assertEquals("¡Completé una semana y me gané un cafecito! ☕", p.cafeMessage())
+        assertEquals("¡Completé una semana y me gané un cafecito! ☕", prizeMessage(COFFEE))
         assertEquals("12:05 a. m.", formatTime(t(0, 5))); assertEquals("12:00 p. m.", formatTime(t(12)))
     }
 
@@ -167,6 +167,18 @@ class PlanTest {
 }
 
 class ReportTest {
+    @Test fun premioFijoOElegido() {
+        val d = LocalDate.of(2026, 12, 22); val at = d.atTime(9, 0)
+        assertEquals("cafecito", Prefs(prize = "postre").reward); assertEquals("premio", Prefs(pickPrize = true).reward)
+        assertEquals("¡Completé una semana! Mi premio: ida al cine 🎁", prizeMessage("ida al cine"))
+        val p = Plan(start = d, bonusCafes = 2, prefs = Prefs(prize = "postre", pickPrize = true)).redeem(d, 0, at, "postre").redeem(d, 1, at)
+        assertEquals(listOf("postre", COFFEE), p.redemptions.map { it.prize }); assertEquals(p, Codec.decode(Codec.encode(p)))
+        // Datos de la 2.3: un premio propio se respeta y el café sigue siendo fijo.
+        fun old(x: Plan) = Codec.decode(Codec.encode(x).replace("\"pickPrize\"", "\"x\"").replace("\"redemptionPrizes\"", "\"y\""))
+        old(p).let { assertTrue(it.prefs.pickPrize); assertEquals(listOf("postre", "postre"), it.redemptions.map { r -> r.prize }) }
+        assertFalse(old(p.copy(prefs = Prefs())).prefs.pickPrize)
+    }
+
     @Test fun mayusculasYFoto() {
         assertEquals(listOf("¡Miau! ya", "¿Y tú?", "+ Agregar", "Ñandú", "9:00 a. m.", "", "Élla"), listOf("¡miau! ya", "¿y tú?", "+ agregar", "ñandú", "9:00 a. m.", "", "élla").map { it.cap() })
         // Lo que escribe la persona se guarda tal cual.

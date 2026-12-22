@@ -93,6 +93,16 @@ class Ui(val a: Activity, val t: Colors, val pet: Pet = Pet.PADME) {
     }
     fun <T> choice(options: List<Pair<String, T>>, now: T, pick: (T) -> Unit) = chips(*options.map { (s, v) -> chip(s, v == now) { pick(v) } }.toTypedArray())
 
+    /** Tarjeta con dibujo, para elegir. */
+    fun tile(s: Sprite, title: String, detail: String = "", on: Boolean = false, click: () -> Unit) = tap(column(10).apply {
+        gravity = Gravity.CENTER; isSelected = on; minimumHeight = dp(112)
+        addView(image(Pixel.sticker(s, dp(60))), lp(60, 60)); addView(text(title.cap(), 15f, if (on) t.onMain else t.title, true, true), lp(top = 6))
+        if (detail.isNotEmpty()) addView(text(detail, 12.5f, if (on) t.onMain else t.text, center = true), lp(top = 2))
+    }, if (on) t.main else t.slot, "$title${if (detail.isNotEmpty()) ", $detail" else ""}${if (on) ", elegido" else ""}", click)
+    /** Tarjetas de dos en dos, del mismo alto. */
+    fun tiles(list: List<View>) = column().apply { list.chunked(2).forEachIndexed { r, pair ->
+        addView(row().apply { pair.forEachIndexed { i, v -> addView(v, lp(0, MATCH_PARENT, 1f, start = if (i > 0) 8 else 0)) } }, lp(top = if (r > 0) 8 else 0)) } }
+
     /** Fila de ajustes: título, valor y acción. */
     fun setting(title: String, value: String = "", click: () -> Unit) = tap(row().apply {
         minimumHeight = dp(48); setPadding(dp(12), dp(8), dp(12), dp(8))
@@ -114,12 +124,15 @@ class Ui(val a: Activity, val t: Colors, val pet: Pet = Pet.PADME) {
         })
     }
 
-    fun ask(title: String, value: String, hint: String, type: Int = InputType.TYPE_CLASS_TEXT, error: (String) -> String? = { null }, save: (String) -> Unit) {
+    val dialogTheme = if (t.light) android.R.style.Theme_DeviceDefault_Light_Dialog_Alert else android.R.style.Theme_DeviceDefault_Dialog_Alert
+
+    fun ask(title: String, value: String, hint: String, type: Int = InputType.TYPE_CLASS_TEXT, error: (String) -> String? = { null }, save: (String) -> Unit): AlertDialog {
         var now = value
         val field = input(value, hint, type) { now = it }
-        val dialog = AlertDialog.Builder(a).setTitle(title).setView(column(20).apply { addView(field, lp()) }).setNegativeButton("Cancelar", null).setPositiveButton("Guardar", null).create()
+        val dialog = AlertDialog.Builder(a, dialogTheme).setTitle(title).setView(column(20).apply { addView(field, lp()) }).setNegativeButton("Cancelar", null).setPositiveButton("Guardar", null).create()
         dialog.show()
-        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener { val e = error(now.trim()); if (e != null) field.error = e else { dialog.dismiss(); save(now.trim()) } }
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener { val e = error(now.trim()); if (e != null) field.error = e else { save(now.trim()); dialog.dismiss() } }
+        return dialog
     }
     fun confirm(title: String, message: String, yes: String, act: () -> Unit) {
         AlertDialog.Builder(a).setTitle(title).setMessage(message).setNegativeButton("Cancelar", null).setPositiveButton(yes) { _, _ -> act() }.show()

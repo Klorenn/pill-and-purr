@@ -55,7 +55,10 @@ data class Dose(
     val key get() = "$medId@$time"
 }
 
-data class Redemption(val id: Int, val at: LocalDateTime)
+data class Redemption(val id: Int, val at: LocalDateTime, val prize: String = COFFEE)
+
+const val COFFEE = "cafecito"
+val PRIZES = listOf(COFFEE, "postre", "helado", "salida a almorzar", "ida al cine", "masaje")
 
 /** Aspecto de la foto para compartir. Lo que está en null sigue a la app. */
 data class CardStyle(
@@ -80,11 +83,17 @@ data class Prefs(
     val prop: String = "",
     val contact: String = "",
     val phone: String = "",
-    val prize: String = "cafecito",
+    /** Último premio elegido; solo cuenta si `pickPrize` está activo. */
+    val prize: String = COFFEE,
+    /** Elegir el premio en cada canje; si no, siempre es café. */
+    val pickPrize: Boolean = false,
     /** Sugerir en Inicio que ponga el widget. */
     val widgetTip: Boolean = true,
     val card: CardStyle = CardStyle(),
-)
+) {
+    /** Cómo se nombra el siguiente premio antes de canjearlo. */
+    val reward get() = if (pickPrize) "premio" else COFFEE
+}
 
 data class Plan(
     val meds: List<Med> = emptyList(),
