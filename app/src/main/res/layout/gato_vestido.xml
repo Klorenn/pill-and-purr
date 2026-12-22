@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ViewFlipper xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent" android:autoStart="true" android:flipInterval="170" >
+<ImageView android:layout_width="match_parent" android:layout_height="match_parent" android:id="@+id/f0" android:scaleType="fitCenter" android:importantForAccessibility="no" />
+<ImageView android:layout_width="match_parent" android:layout_height="match_parent" android:id="@+id/f1" android:scaleType="fitCenter" android:importantForAccessibility="no" />
+<ImageView android:layout_width="match_parent" android:layout_height="match_parent" android:id="@+id/f2" android:scaleType="fitCenter" android:importantForAccessibility="no" />
+<ImageView android:layout_width="match_parent" android:layout_height="match_parent" android:id="@+id/f3" android:scaleType="fitCenter" android:importantForAccessibility="no" />
+<ImageView android:layout_width="match_parent" android:layout_height="match_parent" android:id="@+id/f4" android:scaleType="fitCenter" android:importantForAccessibility="no" />
+<ImageView android:layout_width="match_parent" android:layout_height="match_parent" android:id="@+id/f5" android:scaleType="fitCenter" android:importantForAccessibility="no" />
+<ImageView android:layout_width="match_parent" android:layout_height="match_parent" android:id="@+id/f6" android:scaleType="fitCenter" android:importantForAccessibility="no" />
+<ImageView android:layout_width="match_parent" android:layout_height="match_parent" android:id="@+id/f7" android:scaleType="fitCenter" android:importantForAccessibility="no" />
+</ViewFlipper>

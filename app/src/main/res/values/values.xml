@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Pill &amp; Purr</string>
+    <string name="widget_large">Pill &amp; Purr grande</string>
+    <string name="widget_medium">Pill &amp; Purr mediano</string>
+    <string name="widget_small">Pill &amp; Purr chico</string>
+    <string name="widget_description">Marca tus tomas con tu gato</string>
+    <color name="icon_green">#B0CF94</color>
+    <color name="navy">#1E2A61</color>
+    <style name="App" parent="@android:style/Theme.DeviceDefault.Light.NoActionBar">
+        <item name="android:windowBackground">@color/navy</item>
+    </style>
+    <style name="App.Dark" parent="@android:style/Theme.DeviceDefault.NoActionBar">
+        <item name="android:windowBackground">@color/navy</item>
+    </style>
+</resources>
