@@ -22,7 +22,7 @@ fun MainActivity.home(box: LinearLayout) {
 
 /** Primera vez: elegir gato y agregar una toma. El widget se propone después, en Inicio. */
 private fun MainActivity.welcome(box: LinearLayout) = ui.run {
-    box.addView(text("¡hola!", 32f, t.title, true))
+    box.addView(text("¡Hola!", 32f, t.title, true))
     box.addView(text("Te ayudo a recordar tus tomas. Son dos pasos.", 16f), lp(top = 2))
     card(box, "1. Elige quién te acompaña") { catPicker(this) }
     card(box, "2. Dime qué tomas y a qué hora") {
@@ -41,7 +41,7 @@ fun MainActivity.catPicker(box: LinearLayout) = ui.run {
                 addView(tap(column(10).apply {
                     gravity = Gravity.CENTER; isSelected = on
                     addView(CatView(a, x, Mood.NEUTRAL, null, null, on && plan.prefs.animations), lp(h = 104))
-                    addView(text(x.label, 16f, if (on) t.onMain else t.title, true, true), lp(top = 6)); addView(text(x.look, 12.5f, if (on) t.onMain else t.text, center = true), lp())
+                    addView(text(x.label, 16f, if (on) t.onMain else t.title, true, true), lp(top = 6)); addView(text(x.look.cap(), 12.5f, if (on) t.onMain else t.text, center = true), lp())
                 }, if (on) t.main else t.slot, "${x.label}, ${x.look}${if (on) ", elegido" else ""}") { if (!on) prefs { copy(pet = x) } }, lp(0, weight = 1f, start = if (i > 0) 8 else 0))
             }
         }, lp(top = if (pair[0] == Pet.TIGER) 0 else 8))
@@ -51,25 +51,25 @@ fun MainActivity.catPicker(box: LinearLayout) = ui.run {
 private fun MainActivity.today(box: LinearLayout) = ui.run {
     val today = Store.today(); val s = plan.streaks(today); val doses = plan.doses(today)
     val taken = doses.count { it.status == Status.TAKEN }; val cafes = plan.cafes(today); val complete = plan.isComplete(today)
-    box.addView(text(today.format(DAY_DATE), 14f))
-    box.addView(text(if (plan.prefs.name.isBlank()) "¡hola!" else "hola, ${plan.prefs.name}", 28f, t.title, true))
+    box.addView(text(today.format(DAY_DATE).cap(), 14f))
+    box.addView(text(if (plan.prefs.name.isBlank()) "¡Hola!" else "Hola, ${plan.prefs.name}", 28f, t.title, true))
 
     card(box) {
         val (hat, prop) = Cat.worn(plan, s.best)
         addView(CatView(a, plan.prefs.pet, plan.mood(today), hat, prop, plan.prefs.animations).apply { setOnClickListener { go(MainActivity.Tab.SETTINGS) }; contentDescription = "${plan.prefs.pet.label}. Cambiar de gato" }, lp(h = 180))
         addView(text(plan.prefs.pet.label, 18f, t.title, true, true), lp(top = 6))
         addView(text(when {
-            plan.activeMeds.isEmpty() -> "cuéntame qué tomas y te acompaño"
-            complete -> "¡completaste todo por hoy!"
+            plan.activeMeds.isEmpty() -> "Cuéntame qué tomas y te acompaño"
+            complete -> "¡Completaste todo por hoy!"
             plan.complaint(today) != null -> plan.complaint(today)!!
-            cafes > 0 -> if (cafes == 1) "tienes un ${plan.prefs.prize} esperándote" else "tienes $cafes premios esperándote"
-            doses.isEmpty() -> "hoy no hay tomas programadas"
-            else -> "aquí te espero, sin prisa"
+            cafes > 0 -> if (cafes == 1) "Tienes un ${plan.prefs.prize} esperándote" else "Tienes $cafes premios esperándote"
+            doses.isEmpty() -> "Hoy no hay tomas programadas"
+            else -> "Aquí te espero, sin prisa"
         }, 15f, center = true), lp(top = 2))
         val l = levelFor(s.total)
         addView(row().apply {
             contentDescription = "Nivel ${l.number}, ${l.xp} de ${l.needed} puntos"
-            addView(text("nivel ${l.number}", 13f, t.title, true)); addView(meter(l.xp / l.needed.toFloat()), lp(0, 10, 1f, start = 10)); addView(text("${l.xp}/${l.needed}", 12f), lp(WRAP_CONTENT, start = 10))
+            addView(text("Nivel ${l.number}", 13f, t.title, true)); addView(meter(l.xp / l.needed.toFloat()), lp(0, 10, 1f, start = 10)); addView(text("${l.xp}/${l.needed}", 12f), lp(WRAP_CONTENT, start = 10))
         }, lp(top = 10))
     }
 
@@ -77,7 +77,7 @@ private fun MainActivity.today(box: LinearLayout) = ui.run {
         if (doses.isNotEmpty()) addView(image(Art(t, d).progress(doses)).apply { scaleType = android.widget.ImageView.ScaleType.FIT_XY }, lp(h = 10))
         doses.forEach { addView(doseRow(today, it), lp(top = 8)) }
         if (doses.isNotEmpty() && plan.days.values.none { l -> l.any { it.status == Status.TAKEN } }) addView(text("Toca el cuadro cuando te la tomes. Toca el nombre para más opciones.", 13.5f), lp(top = 8))
-        if (complete) addView(button("compartir mi logro") { Share.day(this@today) }, lp(top = 12))
+        if (complete) addView(button("compartir mi logro") { startActivity(android.content.Intent(this@today, CardActivity::class.java)) }, lp(top = 12))
         addView(button("+ agregar medicamento", false) { editMed(null) }, lp(top = 10))
     }
 
@@ -110,7 +110,7 @@ private fun MainActivity.meter(v: Float) = View(this).apply {
 private fun MainActivity.cafeProgress(box: LinearLayout) = ui.run {
     val today = Store.today(); val n = plan.cafeBoxes(today)
     box.addView(image(Art(t, d).boxes(n, plan.cafes(today)), "$n de $DAYS_PER_CAFE días"), lp())
-    box.addView(text(if (n == DAYS_PER_CAFE) "¡siete días seguidos!" else if (plan.streakLost(today)) "Se cortó la racha. Completa 7 días seguidos para ganar tu ${plan.prefs.prize}." else "${if (n == DAYS_PER_CAFE - 1) "falta" else "faltan"} ${plural(DAYS_PER_CAFE - n, "día", "días")} para el siguiente ${plan.prefs.prize}", 14f), lp(top = 6))
+    box.addView(text(if (n == DAYS_PER_CAFE) "¡Siete días seguidos!" else if (plan.streakLost(today)) "Se cortó la racha. Completa 7 días seguidos para ganar tu ${plan.prefs.prize}." else "${if (n == DAYS_PER_CAFE - 1) "Falta" else "Faltan"} ${plural(DAYS_PER_CAFE - n, "día", "días")} para el siguiente ${plan.prefs.prize}", 14f), lp(top = 6))
 }
 
 private fun MainActivity.redeem() = try { Share.redeem(this, plan.redemptions.size) } catch (_: Exception) { ui.problem("No se pudo abrir WhatsApp. Tu ${plan.prefs.prize} sigue disponible.") }
@@ -164,7 +164,7 @@ fun MainActivity.calendar(box: LinearLayout) = ui.run {
     card(box) {
         addView(row().apply {
             addView(chip("‹", false) { month = month.minusMonths(1); render(true) }.apply { contentDescription = "Mes anterior" }, lp(48, 44))
-            addView(text(month.format(MONTH_DATE), 18f, t.title, true, true), lp(0, weight = 1f))
+            addView(text(month.format(MONTH_DATE).cap(), 18f, t.title, true, true), lp(0, weight = 1f))
             addView(chip("›", false) { if (month.plusMonths(1) <= today) { month = month.plusMonths(1); render(true) } }.apply { contentDescription = "Mes siguiente"; alpha = if (month.plusMonths(1) <= today) 1f else .4f }, lp(48, 44))
         })
         addView(row().apply { WEEK_LETTERS.forEach { addView(text("$it", 12f, center = true), lp(0, weight = 1f)) } }, lp(top = 10))
@@ -177,14 +177,14 @@ fun MainActivity.calendar(box: LinearLayout) = ui.run {
     val m = plan.summary(from, to, today)
     fun stat(value: String, label: String) = column(12).apply { background = box(t.card); addView(text(value, 24f, t.title, true)); addView(text(label, 13f)) }
     fun pair(x: View, y: View) = box.addView(row().apply { addView(x, lp(0, weight = 1f)); addView(y, lp(0, weight = 1f, start = 10)) }, lp(top = 10))
-    pair(stat("${s.current}", "racha actual"), stat("${s.best}", "racha más larga"))
-    pair(stat("${s.total}", "días completados"), stat(m.percent?.let { "$it %" } ?: "—", "cumplimiento del mes"))
+    pair(stat("${s.current}", "Racha actual"), stat("${s.best}", "Racha más larga"))
+    pair(stat("${s.total}", "Días completados"), stat(m.percent?.let { "$it %" } ?: "—", "Cumplimiento del mes"))
 
     card(box, "Resumen") {
         addView(choice(listOf("Semana" to 0, "Mes" to 1, "Año" to 2), period) { period = it; render(true) })
         val (x, y) = when (period) { 0 -> weekOf(today); 1 -> from to to; else -> yearOf(month) }
         val r = plan.summary(x, y, today)
-        addView(text(when (period) { 0 -> "Esta semana"; 1 -> month.format(MONTH_DATE); else -> "${month.year}" } + ": ${r.percent?.let { "$it %" } ?: "sin datos"}", 17f, t.title, true), lp(top = 12))
+        addView(text(when (period) { 0 -> "Esta semana"; 1 -> month.format(MONTH_DATE).cap(); else -> "${month.year}" } + ": ${r.percent?.let { "$it %" } ?: "sin datos"}", 17f, t.title, true), lp(top = 12))
         addView(text("${plural(r.completeDays, "día completo", "días completos")} · ${plural(r.taken, "toma", "tomas")} · ${plural(r.skipped, "omitida", "omitidas")} · ${r.missed} sin registrar", 13.5f), lp(top = 3))
         addView(bars(when (period) {
             0 -> (0L..6).map { x.plusDays(it) }.map { "${WEEK_LETTERS[it.dayOfWeek.value - 1]}" to plan.summary(it, it, today).percent }
@@ -217,7 +217,7 @@ private fun MainActivity.dayCell(day: LocalDate, today: LocalDate): View = ui.ru
 
 private fun MainActivity.dayDialog(day: LocalDate) {
     val l = plan.doses(day)
-    val b = AlertDialog.Builder(this).setTitle(day.format(DAY_DATE)).setNegativeButton("Cerrar", null)
+    val b = AlertDialog.Builder(this).setTitle(day.format(DAY_DATE).cap()).setNegativeButton("Cerrar", null)
     if (l.isEmpty()) b.setMessage("No había tomas programadas.").show() else b.setItems(l.map { x ->
         "${x.name} · ${formatTime(x.time)}\n" + when (x.status) { Status.TAKEN -> "Tomada" + (x.at?.let { " a las ${formatTime(it.toLocalTime())}" } ?: ""); Status.SKIPPED -> "Omitida"; else -> if (day < Store.today()) "Sin registrar" else "Pendiente" }
     }.toTypedArray()) { _, i -> doseMenu(day, l[i]) }.show()
@@ -230,10 +230,10 @@ fun MainActivity.rewards(box: LinearLayout) = ui.run {
     box.addView(text("Recompensas", 28f, t.title, true))
     card(box) {
         addView(CatView(a, plan.prefs.pet, plan.mood(today), hat, prop, plan.prefs.animations), lp(h = 190))
-        addView(text(if (cafes > 0) plural(cafes, "${plan.prefs.prize} disponible", "premios disponibles") else "tu siguiente ${plan.prefs.prize} viene en camino", 20f, t.title, true, true), lp(top = 8))
+        addView(text(if (cafes > 0) plural(cafes, "${plan.prefs.prize} disponible", "premios disponibles") else "Tu siguiente ${plan.prefs.prize} viene en camino", 20f, t.title, true, true), lp(top = 8))
         cafeProgress(this)
         if (cafes > 0) addView(button("canjear por WhatsApp") { redeem() }, lp(top = 12))
-        if (plan.prefs.phone.isBlank()) addView(setting("¿Quién te lo invita?", "elegir contacto") { pickContact() }, lp(top = 10))
+        if (plan.prefs.phone.isBlank()) addView(setting("¿Quién te lo invita?", "Elegir contacto") { pickContact() }, lp(top = 10))
         addView(text("Ganas uno por cada 7 días seguidos con todas tus tomas. Si falta una, la racha se corta y las casillas vuelven a cero. Los que ya ganaste se quedan.", 13f), lp(top = 10))
     }
     card(box, "Accesorios") {
@@ -241,7 +241,7 @@ fun MainActivity.rewards(box: LinearLayout) = ui.run {
             addView(text(title, 14f), lp(top = 4))
             addView(chips(*(listOf(chip("ninguno", now.isEmpty()) { pick("") }) + list.map { x ->
                 val open = s.best >= x.days
-                tap(column(8).apply { gravity = Gravity.CENTER; addView(image(Pixel.bitmap(x.sprite, dp(44), t.title)).apply { alpha = if (open) 1f else .35f }, lp(44, 44)); addView(text(if (open) x.label else "${x.days} días", 12f, if (now == x.id) t.onMain else t.title, center = true), lp(WRAP_CONTENT, top = 4)) },
+                tap(column(8).apply { gravity = Gravity.CENTER; addView(image(Pixel.bitmap(x.sprite, dp(44), t.title)).apply { alpha = if (open) 1f else .35f }, lp(44, 44)); addView(text(if (open) x.label.cap() else "${x.days} días", 12f, if (now == x.id) t.onMain else t.title, center = true), lp(WRAP_CONTENT, top = 4)) },
                     if (now == x.id) t.main else t.slot, if (open) x.label else "${x.label}, se desbloquea con ${x.days} días seguidos") { if (open) pick(x.id) else toast("Se desbloquea con ${x.days} días seguidos") }
             }).toTypedArray()), lp(top = 4))
         }
@@ -254,13 +254,13 @@ fun MainActivity.rewards(box: LinearLayout) = ui.run {
             addView(row().apply {
                 contentDescription = "$n días seguidos, ${if (ok) "logrado" else "llevas ${s.best}"}"
                 addView(image(Art(t, d).status(if (ok) Status.TAKEN else Status.PENDING, dp(24))), lp(24, 24))
-                addView(text("$n días seguidos", 15f, t.title), lp(0, weight = 1f, start = 10)); addView(text(if (ok) "¡logrado!" else "${s.best} de $n", 13f), lp(WRAP_CONTENT))
+                addView(text("$n días seguidos", 15f, t.title), lp(0, weight = 1f, start = 10)); addView(text(if (ok) "¡Logrado!" else "${s.best} de $n", 13f), lp(WRAP_CONTENT))
             }, lp(top = 8))
         }
     }
     card(box, "Historial de canjes") {
         if (plan.redemptions.isEmpty()) addView(text("Aquí verás tus canjes.", 14f))
-        plan.redemptions.reversed().forEach { addView(text("${plan.prefs.prize} ${it.id} · ${it.at.toLocalDate().format(LONG_DATE)}", 15f, t.title), lp(top = 4)) }
+        plan.redemptions.reversed().forEach { addView(text("${plan.prefs.prize.cap()} ${it.id} · ${it.at.toLocalDate().format(LONG_DATE)}", 15f, t.title), lp(top = 4)) }
         if (plan.redemptions.isNotEmpty()) addView(button("volver a enviar el último mensaje", false) { Share.resend(this@rewards) }, lp(top = 12))
     }
 }
@@ -276,7 +276,7 @@ fun MainActivity.settings(box: LinearLayout) = ui.run {
     card(box, "Medicamentos y suplementos") {
         fun line(m: Med) = tap(row().apply {
             setPadding(dp(12), dp(10), dp(12), dp(10)); addView(icon(MED_ICONS[m.icon].second, 28, MED_COLORS[m.color]), lp(28, 28))
-            addView(column().apply { addView(text(listOf(m.name, m.dose).filter { it.isNotBlank() }.joinToString(" · "), 16f, t.title)); addView(text(m.scheduleText() + (m.stock?.let { if (it == 1) " · queda 1" else " · quedan $it" } ?: ""), 13f)) }, lp(0, weight = 1f, start = 11))
+            addView(column().apply { addView(text(listOf(m.name, m.dose).filter { it.isNotBlank() }.joinToString(" · "), 16f, t.title)); addView(text(m.scheduleText().cap() + (m.stock?.let { if (it == 1) " · queda 1" else " · quedan $it" } ?: ""), 13f)) }, lp(0, weight = 1f, start = 11))
             alpha = if (m.archived) .65f else 1f
         }, t.slot) { editMed(m.id) }
         plan.activeMeds.forEach { put(line(it)) }
@@ -285,9 +285,9 @@ fun MainActivity.settings(box: LinearLayout) = ui.run {
         if (old.isNotEmpty()) { put(text("Archivados", 14f), 14); old.forEach { put(line(it)) } }
     }
     section("Tú y tu contacto", listOf(q.name, q.contact).filter { it.isNotBlank() }.joinToString(" · ").ifBlank { "nombre, WhatsApp, premio y meta" }) {
-        put(setting("Nombre", q.name.ifBlank { "agregar" }) { ask("¿Cómo te llamas?", q.name, "Tu nombre", InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_WORDS) { prefs { copy(name = it) } } })
-        put(setting("Contacto favorito", q.contact.ifBlank { "elegir" }) { pickContact() })
-        put(setting("WhatsApp", if (q.phone.isBlank()) "agregar" else "+${q.phone}") { askPhone() })
+        put(setting("Nombre", q.name.ifBlank { "Agregar" }) { ask("¿Cómo te llamas?", q.name, "Tu nombre", InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_WORDS) { prefs { copy(name = it) } } })
+        put(setting("Contacto favorito", q.contact.ifBlank { "Elegir" }) { pickContact() })
+        put(setting("WhatsApp", if (q.phone.isBlank()) "Agregar" else "+${q.phone}") { askPhone() })
         put(setting("Premio cada 7 días", q.prize) { ask("¿Qué premio quieres?", q.prize, "cafecito", error = { if (it.isBlank()) "Escribe un premio" else null }) { prefs { copy(prize = it) } } })
         put(setting("Meta", plural(plan.goalDays, "día", "días")) { ask("¿De cuántos días es tu meta?", "${plan.goalDays}", "90", InputType.TYPE_CLASS_NUMBER, { if ((it.toIntOrNull() ?: 0) in 1..366) null else "Entre 1 y 366" }) { v -> change { it.copy(goalDays = v.toInt()) } } })
         put(setting("Primer día de la meta", plan.start.format(LONG_DATE)) { DatePickerDialog(this@settings, { _, y, m, d -> change { it.copy(start = LocalDate.of(y, m + 1, d)) } }, plan.start.year, plan.start.monthValue - 1, plan.start.dayOfMonth).show() })
@@ -296,16 +296,19 @@ fun MainActivity.settings(box: LinearLayout) = ui.run {
         put(choice(listOf("Automático" to Mode.AUTO, "Claro" to Mode.LIGHT, "Oscuro" to Mode.DARK), q.mode) { prefs { copy(mode = it) } }, 0)
         put(chips(*Palette.entries.map { x ->
             val open = best >= x.days; val k = x.colors(t.light)
-            tap(text(if (open) x.label else "${x.label}\n${x.days} días", 13f, k.title, center = true).apply { setPadding(dp(12), dp(6), dp(12), dp(6)); minHeight = dp(50); alpha = if (open) 1f else .55f }, k.bg,
+            tap(text(if (open) x.label.cap() else "${x.label.cap()}\n${x.days} días", 13f, k.title, center = true).apply { setPadding(dp(12), dp(6), dp(12), dp(6)); minHeight = dp(50); alpha = if (open) 1f else .55f }, k.bg,
                 if (open) "Paleta ${x.label}" else "Paleta ${x.label}, se desbloquea con ${x.days} días seguidos") { if (open) prefs { copy(palette = x) } else toast("Se desbloquea con ${x.days} días seguidos") }
                 .apply { background = box(k.bg, if (x == q.palette) t.title else t.off) }
         }.toTypedArray()), 10)
         put(toggle("Animaciones", q.animations) { prefs { copy(animations = it) } }, 10)
     }
+    section("Foto para compartir", "Gato, fondo, título y qué mostrar") {
+        put(button("personalizar mi foto") { startActivity(android.content.Intent(this@settings, CardActivity::class.java)) }, 0)
+    }
     section("Widget", "tamaño, transparencia y qué muestra") {
         put(toggle("Mostrar a ${q.pet.label}", q.widgetCat, "El tamaño chico siempre muestra a tu gato") { prefs { copy(widgetCat = it) } }, 0)
         put(toggle("Mostrar casillas del café", q.widgetCafes, "En el tamaño grande") { prefs { copy(widgetCafes = it) } })
-        put(toggle("Ocultar nombres", q.hideNames, "Verás «toma 1», «toma 2»…") { prefs { copy(hideNames = it) } })
+        put(toggle("Ocultar nombres", q.hideNames, "Verás «Toma 1», «Toma 2»…") { prefs { copy(hideNames = it) } })
         put(text("Opacidad del fondo", 14f), 10)
         put(choice(listOf(100, 85, 70, 50).map { "$it %" to it }, q.widgetOpacity) { prefs { copy(widgetOpacity = it) } })
         put(text("Poner en mi pantalla", 14f), 12)
@@ -314,7 +317,7 @@ fun MainActivity.settings(box: LinearLayout) = ui.run {
     section("Avisos y privacidad", if (q.privacy) "privacidad activada" else "mensajes y nombres ocultos") {
         put(toggle("Mensajes de ${q.pet.label}", q.catMessages, "En las notificaciones") { prefs { copy(catMessages = it) } }, 0)
         put(toggle("Modo de privacidad", q.privacy, "Oculta nombres en widget y avisos, y bloquea capturas de la app") { prefs { copy(privacy = it) } })
-        put(setting("Permiso de notificaciones", "abrir") { startActivity(android.content.Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, packageName)) })
+        put(setting("Permiso de notificaciones", "Abrir") { startActivity(android.content.Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, packageName)) })
     }
     section("Copia de seguridad", "guardar o restaurar") {
         put(button("guardar copia de seguridad", false) { val raw = Codec.encode(plan); export("pill-and-purr-copia-$today.json", "application/json") { it.write(raw.toByteArray()) } }, 0)

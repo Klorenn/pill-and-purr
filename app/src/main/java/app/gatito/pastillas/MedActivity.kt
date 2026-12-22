@@ -48,7 +48,7 @@ class MedActivity : Activity() {
         section("¿A qué hora?")
         med.times.sorted().forEach { x ->
             put(row().apply {
-                addView(setting(formatTime(x), "cambiar") { pick(x) { n -> set { copy(times = (times - x + n).distinct()) } } }, lp(0, weight = 1f))
+                addView(setting(formatTime(x), "Cambiar") { pick(x) { n -> set { copy(times = (times - x + n).distinct()) } } }, lp(0, weight = 1f))
                 if (med.times.size > 1) addView(chip("✕", false) { set { copy(times = times - x) } }.apply { contentDescription = "Quitar ${formatTime(x)}" }, lp(48, 48, start = 8))
             })
         }

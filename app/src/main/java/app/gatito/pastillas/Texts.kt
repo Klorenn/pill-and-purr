@@ -15,6 +15,9 @@ fun shortTime(t: LocalTime): String = "%d:%02d%s".format(ES, if (t.hour % 12 == 
 fun plural(n: Int, one: String, many: String) = "$n ${if (n == 1) one else many}"
 const val WEEK_LETTERS = "LMMJVSD"
 
+/** Pone en mayúscula la primera letra, también después de «¡» o «¿». */
+fun String.cap(): String = indexOfFirst { it.isLetterOrDigit() }.let { i -> if (i < 0) this else substring(0, i) + this[i].uppercaseChar() + substring(i + 1) }
+
 fun Med.scheduleText(): String = when (repeat) {
     Repeat.DAILY -> "todos los días"
     Repeat.WEEKDAYS -> weekdays.sorted().joinToString(" ") { listOf("lun", "mar", "mié", "jue", "vie", "sáb", "dom")[it - 1] }
@@ -27,10 +30,10 @@ fun Plan.dayMessage(today: LocalDate): String =
 fun Plan.cafeMessage(): String = "¡Completé una semana y me gané un ${prefs.prize}! ☕"
 
 /** Mensajes del gato: se enoja si hay atraso, pero nunca sugiere tomar de más. */
-private val FIRST = listOf("¡miau! ya toca", "un ratito para ti", "es hora de tu toma", "te acompaño con tu toma")
-private val LATER = listOf("¿ya la tomaste?", "sigo aquí, sin prisa", "márcala cuando puedas")
-private val ANGRY = listOf("¿y tu toma?", "¡grrr! sigo esperando", "¡miau! se te está pasando")
-fun catMessage(kind: Kind, seed: Int, angry: Boolean = false): String = when { angry -> ANGRY; kind == Kind.FIRST -> FIRST; kind == Kind.SNOOZE -> listOf("ya pasaron 10 minutos"); else -> LATER }.let { it[Math.floorMod(seed, it.size)] }
+private val FIRST = listOf("¡Miau! Ya toca", "Un ratito para ti", "Es hora de tu toma", "Te acompaño con tu toma")
+private val LATER = listOf("¿Ya la tomaste?", "Sigo aquí, sin prisa", "Márcala cuando puedas")
+private val ANGRY = listOf("¿Y tu toma?", "¡Grrr! Sigo esperando", "¡Miau! Se te está pasando")
+fun catMessage(kind: Kind, seed: Int, angry: Boolean = false): String = when { angry -> ANGRY; kind == Kind.FIRST -> FIRST; kind == Kind.SNOOZE -> listOf("Ya pasaron 10 minutos"); else -> LATER }.let { it[Math.floorMod(seed, it.size)] }
 
 /** Título, línea corta y detalle de un aviso. Con privacidad no aparece ningún medicamento. */
 data class Notice(val title: String, val short: String, val long: String)

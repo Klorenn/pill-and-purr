@@ -33,7 +33,9 @@ object Codec {
         .put("prefs", p.prefs.run {
             JSONObject().put("pet", pet.name).put("name", name).put("mode", mode.name).put("palette", palette.name).put("animations", animations).put("privacy", privacy)
                 .put("hideNames", hideNames).put("widgetCat", widgetCat).put("widgetCafes", widgetCafes).put("widgetOpacity", widgetOpacity)
-                .put("catMessages", catMessages).put("hat", hat).put("prop", prop).put("contact", contact).put("phone", phone).put("prize", prize).put("widgetTip", widgetTip)
+                .put("catMessages", catMessages).put("hat", hat).put("prop", prop).put("contact", contact).put("phone", phone).put("prize", prize).put("widgetTip", widgetTip).put("card", card.run {
+                    JSONObject().put("pet", pet?.name ?: "").put("pose", pose.name).put("palette", palette?.name ?: "").put("light", light?.toString() ?: "").put("square", square)
+                        .put("title", title).put("streak", streak).put("progress", progress).put("date", date).put("name", name).put("accessories", accessories) })
         }).toString()
 
     fun decode(json: String): Plan {
@@ -67,9 +69,16 @@ object Codec {
                 Pet.entries.firstOrNull { it.name == q.optString("pet") } ?: Pet.PADME, q.getString("name"), Mode.valueOf(q.getString("mode")), Palette.valueOf(q.getString("palette")), q.getBoolean("animations"), q.getBoolean("privacy"),
                 q.getBoolean("hideNames"), q.getBoolean("widgetCat"), q.getBoolean("widgetCafes"), q.getInt("widgetOpacity").coerceIn(0, 100), q.getBoolean("catMessages"),
                 q.getString("hat"), q.getString("prop"), q.getString("contact"), q.getString("phone").filter { it.isDigit() }, q.getString("prize"), q.optBoolean("widgetTip", true),
+                q.optJSONObject("card")?.let(::card) ?: CardStyle(),
             ),
         )
     }
+
+    private fun card(o: JSONObject) = CardStyle(
+        Pet.entries.firstOrNull { it.name == o.optString("pet") }, Mood.entries.firstOrNull { it.name == o.optString("pose") } ?: Mood.HAPPY,
+        Palette.entries.firstOrNull { it.name == o.optString("palette") }, o.optString("light").toBooleanStrictOrNull(), o.optBoolean("square"),
+        o.optString("title").take(40), o.optBoolean("streak", true), o.optBoolean("progress", true), o.optBoolean("date", true), o.optBoolean("name"), o.optBoolean("accessories", true),
+    )
 
     private fun decodeV1(o: JSONObject): Plan {
         val taken = o.getJSONObject("taken").let { t -> t.keys().asSequence().associate { LocalDate.parse(it) to t.getJSONArray(it).strings() } }

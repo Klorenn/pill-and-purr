@@ -23,6 +23,8 @@
         </activity>
         <activity android:name=".MedActivity" android:exported="false" android:windowSoftInputMode="adjustResize"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|uiMode" />
+        <activity android:name=".CardActivity" android:exported="false" android:windowSoftInputMode="adjustResize"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|uiMode" />
         <provider android:name=".ShareProvider" android:authorities="app.gatito.pastillas.share" android:exported="false" android:grantUriPermissions="true" />
         <activity android:name=".ShareActivity" android:exported="false" android:excludeFromRecents="true"
             android:taskAffinity="" android:theme="@android:style/Theme.Translucent.NoTitleBar" />

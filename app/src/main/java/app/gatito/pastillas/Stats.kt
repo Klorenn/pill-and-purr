@@ -79,8 +79,8 @@ fun Plan.forgotten(from: LocalDate, to: LocalDate, today: LocalDate): List<Forgo
 
 /** Por qué está enojado el gato hoy; null si no lo está. Una omitida lo enoja hasta que se corrija o cambie el día. */
 fun Plan.complaint(today: LocalDate, now: LocalDateTime = LocalDateTime.now()): String? = when {
-    overdue(today, now).isNotEmpty() -> "¿y tu toma?"
-    doses(today).any { it.status == Status.SKIPPED } -> "te saltaste una toma"
+    overdue(today, now).isNotEmpty() -> "¿Y tu toma?"
+    doses(today).any { it.status == Status.SKIPPED } -> "Te saltaste una toma"
     else -> null
 }
 

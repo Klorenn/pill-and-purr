@@ -77,15 +77,15 @@ class Ui(val a: Activity, val t: Colors, val pet: Pet = Pet.PADME) {
         background = box(t.card)
         addView(tap(row().apply {
             minimumHeight = dp(60); setPadding(dp(16), dp(10), dp(16), dp(10))
-            addView(column().apply { addView(text(title, 17f, t.title, true)); if (!open) addView(text(summary, 13f).apply { maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END }) }, lp(0, weight = 1f))
+            addView(column().apply { addView(text(title, 17f, t.title, true)); if (!open) addView(text(summary.cap(), 13f).apply { maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END }) }, lp(0, weight = 1f))
             addView(text(if (open) "−" else "+", 24f, t.title, true), lp(WRAP_CONTENT, start = 10))
         }, t.card, "$title. ${if (open) "Cerrar" else "$summary. Abrir"}", click), lp())
         if (open) addView(column(16).apply { setPadding(paddingLeft, 0, paddingRight, paddingBottom); fill() }, lp())
         parent.addView(this, lp(top = 12))
     }
-    fun button(s: String, main: Boolean = true, click: () -> Unit) = tap(text(s, 15f, if (main) t.onMain else t.title, center = true).apply {
+    fun button(s: String, main: Boolean = true, click: () -> Unit) = tap(text(s.cap(), 15f, if (main) t.onMain else t.title, center = true).apply {
         typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL); minHeight = dp(48); setPadding(dp(10), dp(6), dp(10), dp(6)) }, if (main) t.main else t.slot, click = click)
-    fun chip(s: String, on: Boolean, click: () -> Unit) = tap(text(s, 14f, if (on) t.onMain else t.title, center = true).apply {
+    fun chip(s: String, on: Boolean, click: () -> Unit) = tap(text(s.cap(), 14f, if (on) t.onMain else t.title, center = true).apply {
         minHeight = dp(44); minWidth = dp(44); setPadding(dp(13), dp(4), dp(13), dp(4)); isSelected = on }, if (on) t.main else t.slot, click = click)
     fun chips(vararg v: View) = HorizontalScrollView(a).apply {
         isHorizontalScrollBarEnabled = false

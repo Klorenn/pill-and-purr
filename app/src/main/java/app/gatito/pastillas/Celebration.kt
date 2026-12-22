@@ -24,7 +24,7 @@ class Celebration(private val a: Activity, private val ui: Ui, private val p: Pl
         val box = ui.column(28).apply {
             gravity = Gravity.CENTER
             addView(CatView(a, p.prefs.pet, if (cafe) Mood.COFFEE else Mood.HAPPY, hat, prop, p.prefs.animations), ui.lp(h = 260))
-            addView(ui.text(if (days != null) "¡$days días seguidos!" else "¡ganaste un ${p.prefs.prize}!", 30f, t.title, true, true), ui.lp(top = 16))
+            addView(ui.text(if (days != null) "¡$days días seguidos!" else "¡Ganaste un ${p.prefs.prize}!", 30f, t.title, true, true), ui.lp(top = 16))
             if (days != null && cafe) addView(ui.text("Y ganaste un ${p.prefs.prize} ☕", 17f, center = true), ui.lp(top = 6))
             if (won.isNotEmpty()) addView(ui.text("Desbloqueaste: ${won.joinToString(", ")}", 16f, center = true), ui.lp(top = 6))
             addView(ui.button("¡miau!") { dialog.dismiss() }, ui.lp(top = 26))

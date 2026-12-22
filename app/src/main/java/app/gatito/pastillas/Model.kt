@@ -57,6 +57,12 @@ data class Dose(
 
 data class Redemption(val id: Int, val at: LocalDateTime)
 
+/** Aspecto de la foto para compartir. Lo que está en null sigue a la app. */
+data class CardStyle(
+    val pet: Pet? = null, val pose: Mood = Mood.HAPPY, val palette: Palette? = null, val light: Boolean? = null, val square: Boolean = false,
+    val title: String = "¡Día completo!", val streak: Boolean = true, val progress: Boolean = true, val date: Boolean = true, val name: Boolean = false, val accessories: Boolean = true,
+)
+
 data class Prefs(
     val pet: Pet = Pet.PADME,
     val name: String = "",
@@ -77,6 +83,7 @@ data class Prefs(
     val prize: String = "cafecito",
     /** Sugerir en Inicio que ponga el widget. */
     val widgetTip: Boolean = true,
+    val card: CardStyle = CardStyle(),
 )
 
 data class Plan(

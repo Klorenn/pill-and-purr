@@ -65,9 +65,9 @@ object Reminders {
             .setContentTitle(text.title).setContentText(text.short).setStyle(Notification.BigTextStyle().bigText(text.long))
             .setCategory(Notification.CATEGORY_REMINDER).setVisibility(Notification.VISIBILITY_PRIVATE).setPublicVersion(public)
             .setOnlyAlertOnce(quiet).addExtras(Bundle().apply { putStringArray(KEYS, keys.toTypedArray()); putString(KIND, kind.name) })
-            .addAction(action(if (keys.size == 1) "ya la tomé" else "ya las tomé", PillReceiver.mark(c, day, keys, Status.TAKEN)))
-            .addAction(action("en 10 min", PillReceiver.snooze(c, day, keys)))
-            .addAction(action("omitir", PillReceiver.mark(c, day, keys, Status.SKIPPED)))
+            .addAction(action(if (keys.size == 1) "Ya la tomé" else "Ya las tomé", PillReceiver.mark(c, day, keys, Status.TAKEN)))
+            .addAction(action("En 10 min", PillReceiver.snooze(c, day, keys)))
+            .addAction(action("Omitir", PillReceiver.mark(c, day, keys, Status.SKIPPED)))
             .build()
         manager(c).notify("toma:${doses[0].time}", 1, n)
     }
@@ -76,7 +76,7 @@ object Reminders {
     fun cheer(c: Context, p: Plan) {
         manager(c).notify("logro", 3, builder(c, CHEER, "Días completos", NotificationManager.IMPORTANCE_LOW)
             .setLargeIcon(Cat.face(c, p.prefs.pet, Mood.HAPPY, Store.colors(c, p).slot)).setTimeoutAfter(15_000)
-            .setContentTitle(if (p.prefs.catMessages) "${p.prefs.pet.label}: ¡día completo!" else "¡Día completo!")
+            .setContentTitle(if (p.prefs.catMessages) "${p.prefs.pet.label}: ¡Día completo!" else "¡Día completo!")
             .setContentText("Racha de ${plural(p.streaks(Store.today()).current, "día", "días")}").build())
     }
 

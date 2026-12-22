@@ -2,8 +2,8 @@
 
 App y widgets de Android para recordar medicamentos, con rachas, cafecitos y cuatro gatos: Tiger, Padme, Jazz y Luke.
 
-- **Instalar:** pasa `Pill-and-Purr.apk` al teléfono, ábrelo y permite instalar desde esa app. Requiere Android 8 o superior. Se instala encima de la 1.x sin perder datos.
-- **Volver atrás:** la versión 1.2 (APK y código) está en `versiones/`.
+- **Instalar:** descarga [Pill-and-Purr.apk](https://github.com/Klorenn/pill-and-purr/releases/latest/download/Pill-and-Purr.apk) en el teléfono, ábrelo y permite instalar desde esa app. Requiere Android 8 o superior. Se instala encima de la 1.x sin perder datos.
+- **Volver atrás:** las versiones anteriores están en `versiones/`.
 - **Compilar:** `./gradlew assembleRelease testDebugUnitTest lintDebug` (con el Java de Android Studio como `JAVA_HOME`).
 - **Firma:** el APK usa la llave de depuración de esta Mac (`~/.android/debug.keystore`). Con otra llave habría que desinstalar; guarda antes una copia desde Configuración.
 
@@ -16,7 +16,7 @@ App y widgets de Android para recordar medicamentos, con rachas, cafecitos y cua
 | `PillWidget` | widgets chico, mediano y grande |
 | `Reminders`, `Texts` | avisos y mensajes |
 | `MainActivity`, `Screens`, `MedActivity`, `Ui`, `Celebration` | pantallas |
-| `Share`, `Report` | WhatsApp, tarjeta, PDF y CSV |
+| `Share`, `CardActivity`, `Report` | WhatsApp, foto personalizable, PDF y CSV |
 
 ## Animaciones
 Los GIF originales están en `arte/<gato>/`. Para cambiar los de Tiger, Jazz o Luke, reemplaza el GIF (8 cuadros, 440×440, fondo transparente), ejecuta `python herramientas/gatos.py` y copia en `Pet.kt` las posiciones que imprime.

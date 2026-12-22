@@ -42,7 +42,7 @@ open class PillWidget : AppWidgetProvider() {
             val t = Palette.AZUL.colors(false)
             setInt(R.id.bg, "setColorFilter", t.bg)
             removeAllViews(R.id.cat); addView(R.id.cat, RemoteViews(c.packageName, R.layout.gato_quieto).apply { setImageViewResource(R.id.f0, Cat.res(c, Pet.PADME, Mood.ANGRY, 0)) })
-            setTextViewText(R.id.title, "algo falló, toca aquí"); setTextColor(R.id.title, t.title)
+            setTextViewText(R.id.title, "Algo falló, toca aquí"); setTextColor(R.id.title, t.title)
             setViewVisibility(R.id.progress, View.GONE); setViewVisibility(R.id.buttons, View.GONE)
             setOnClickPendingIntent(android.R.id.background, open(c))
         }
@@ -80,20 +80,20 @@ private class WidgetRenderer(private val c: Context, private val p: Plan, privat
         val taken = doses.count { it.status == Status.TAKEN }
         val low = p.activeMeds.filter { it.isLow }
         label(R.id.title, when {
-            p.activeMeds.isEmpty() -> "¡hola!"
+            p.activeMeds.isEmpty() -> "¡Hola!"
             complete && streak.current in MILESTONES -> "¡${streak.current} días seguidos!"
-            complete -> "¡día completo!"
-            doses.isEmpty() -> "hoy no hay tomas"
+            complete -> "¡Día completo!"
+            doses.isEmpty() -> "Hoy no hay tomas"
             complaint != null -> complaint
-            else -> "hoy: $taken de ${doses.size}"
+            else -> "Hoy: $taken de ${doses.size}"
         }, t.title)
         if (size != Size.SMALL) label(R.id.text, when {
-            p.activeMeds.isEmpty() -> "toca para agregar tus tomas"
-            complaint != null -> "hoy: $taken de ${doses.size}"
-            cafes > 0 -> "tienes ${plural(cafes, p.prefs.prize, "premios")} por canjear"
-            low.isNotEmpty() -> if (hidden || low.size > 1) "queda poco inventario" else "${if (low[0].stock == 1) "queda" else "quedan"} ${low[0].stock} de ${low[0].name}"
-            p.streakLost(today) -> "se cortó la racha: 0 de 7"
-            else -> "racha: ${plural(streak.current, "día", "días")}"
+            p.activeMeds.isEmpty() -> "Toca para agregar tus tomas"
+            complaint != null -> "Hoy: $taken de ${doses.size}"
+            cafes > 0 -> "Tienes ${plural(cafes, p.prefs.prize, "premios")} por canjear"
+            low.isNotEmpty() -> if (hidden || low.size > 1) "Queda poco inventario" else "${if (low[0].stock == 1) "Queda" else "Quedan"} ${low[0].stock} de ${low[0].name}"
+            p.streakLost(today) -> "Se cortó la racha: 0 de 7"
+            else -> "Racha: ${plural(streak.current, "día", "días")}"
         }, t.text)
         if (size == Size.LARGE) label(R.id.header, listOf(if (p.prefs.name.isBlank()) p.prefs.pet.label else "${p.prefs.name} y ${p.prefs.pet.label}", "día ${p.goalDay(today)} de ${p.goalDays}").filter { it.isNotBlank() }.joinToString(" · "), t.text)
         show(R.id.progress, doses.isNotEmpty())
@@ -139,7 +139,7 @@ private class WidgetRenderer(private val c: Context, private val p: Plan, privat
         val sorted = doses.sortedBy { it.status != Status.PENDING }
         val shown = if (sorted.size > max) sorted.take(maxOf(1, max - 1)) else sorted
         shown.forEach { v.addView(R.id.rows, row(it)) }
-        if (sorted.size > shown.size && max > 1) v.addView(R.id.rows, base("y ${sorted.size - shown.size} más").apply {
+        if (sorted.size > shown.size && max > 1) v.addView(R.id.rows, base("Y ${sorted.size - shown.size} más").apply {
             setViewVisibility(R.id.row_check, View.GONE); setOnClickPendingIntent(R.id.row, PillWidget.open(c)) })
     }
 
@@ -150,11 +150,11 @@ private class WidgetRenderer(private val c: Context, private val p: Plan, privat
 
     private fun row(d: Dose): RemoteViews {
         val med = p.meds.firstOrNull { it.id == d.medId }
-        val name = if (hidden) "toma ${doses.indexOf(d) + 1}" else d.name
+        val name = if (hidden) "Toma ${doses.indexOf(d) + 1}" else d.name
         val color = if (hidden) t.lit else MED_COLORS[med?.color ?: 0]
         return base(name).apply {
             setImageViewBitmap(R.id.row_icon, Pixel.bitmap(MED_ICONS[if (hidden) 0 else med?.icon ?: 0].second, 66, color))
-            setTextViewText(R.id.row_time, if (d.status == Status.SKIPPED) "omitida" else d.at?.toLocalTime()?.let { shortTime(it) } ?: shortTime(d.time))
+            setTextViewText(R.id.row_time, if (d.status == Status.SKIPPED) "Omitida" else d.at?.toLocalTime()?.let { shortTime(it) } ?: shortTime(d.time))
             setImageViewBitmap(R.id.row_check, art.status(d.status, 70))
             // Tocar alterna: pendiente → tomada, y registrada → pendiente para corregir un toque accidental.
             val next = if (d.status == Status.PENDING) Status.TAKEN else Status.PENDING
@@ -177,7 +177,7 @@ private class WidgetRenderer(private val c: Context, private val p: Plan, privat
             show(box, i < list.size)
             if (i < list.size) {
                 v.setInt(bg, "setColorFilter", if (i == 0) t.main else t.slot)
-                label(text, list[i].first, if (i == 0) t.onMain else t.title)
+                label(text, list[i].first.cap(), if (i == 0) t.onMain else t.title)
                 v.setOnClickPendingIntent(box, list[i].second)
             }
         }

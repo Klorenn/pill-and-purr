@@ -167,6 +167,15 @@ class PlanTest {
 }
 
 class ReportTest {
+    @Test fun mayusculasYFoto() {
+        assertEquals(listOf("¡Miau! ya", "¿Y tú?", "+ Agregar", "Ñandú", "9:00 a. m.", "", "Élla"), listOf("¡miau! ya", "¿y tú?", "+ agregar", "ñandú", "9:00 a. m.", "", "élla").map { it.cap() })
+        // Lo que escribe la persona se guarda tal cual.
+        val style = CardStyle(Pet.LUKE, Mood.COFFEE, Palette.MUSGO, false, true, "lo LOGRÉ, Mi Amor", false, false, false, true, false)
+        val p = Plan(start = LocalDate.of(2026, 12, 22), prefs = Prefs(name = "ana MARÍA", card = style))
+        assertEquals(p, Codec.decode(Codec.encode(p)))
+        assertEquals(CardStyle(), Codec.decode(Codec.encode(p).replace("\"card\"", "\"otra\"")).prefs.card)
+    }
+
     @Test fun siFaltaUnaHayQueCompletarOtrosSiete() {
         val d = LocalDate.of(2026, 12, 1); val key = "a@09:00"
         var p = Plan(listOf(Med("a", "A", listOf(LocalTime.of(9, 0)), d)), start = d).rollover(d)
@@ -190,10 +199,10 @@ class ReportTest {
         assertEquals(d.atTime(10, 0), first.nextWake(d.atTime(9, 0)))
         assertEquals(Mood.COFFEE, first.mark(d, key, Status.TAKEN, d.atTime(10, 5)).mood(d, d.atTime(10, 6)))
         val skipped = first.mark(d, key, Status.SKIPPED, null)
-        assertEquals(Mood.ANGRY, skipped.mood(d, d.atTime(9, 1))); assertEquals("te saltaste una toma", skipped.complaint(d, d.atTime(12, 0)))
+        assertEquals(Mood.ANGRY, skipped.mood(d, d.atTime(9, 1))); assertEquals("Te saltaste una toma", skipped.complaint(d, d.atTime(12, 0)))
         assertNull(skipped.mark(d, key, Status.TAKEN, d.atTime(9, 5)).complaint(d, d.atTime(12, 0)))
         assertNull(skipped.rollover(d.plusDays(1)).complaint(d.plusDays(1), d.plusDays(1).atTime(8, 0)))
-        assertTrue(first.prefs.notice(first.doses(d), Kind.FOLLOW_UP, 0, true).title.endsWith("¿y tu toma?"))
+        assertTrue(first.prefs.notice(first.doses(d), Kind.FOLLOW_UP, 0, true).title.endsWith("¿Y tu toma?"))
         val next = d.plusDays(1); val third = d.plusDays(2)
         val streak = first.mark(d, key, Status.TAKEN, d.atTime(9, 5)).rollover(next)
         assertEquals(1, streak.streaks(next).current)
