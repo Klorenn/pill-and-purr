@@ -30,11 +30,14 @@ object Codec {
                 }))
             }
         })
+        .put("feels", JSONObject().also { o -> p.feels.forEach { (d, x) -> o.put(d.toString(), JSONObject().put("l", x.level).put("n", x.note)) } })
+        .put("visits", JSONArray(p.visits.map { JSONObject().put("id", it.id).put("kind", it.kind.name).put("title", it.title).put("at", it.at.toString()).put("note", it.note).put("leads", JSONArray(it.leads.toList())).put("every", it.every) }))
         .put("redemptionPrizes", JSONArray(p.redemptions.map { it.prize }))
         .put("prefs", p.prefs.run {
-            JSONObject().put("pet", pet.name).put("name", name).put("mode", mode.name).put("palette", palette.name).put("animations", animations).put("privacy", privacy)
+            JSONObject().put("lang", lang?.name ?: "").put("pet", pet.name).put("name", name).put("mode", mode.name).put("palette", palette.name).put("animations", animations).put("privacy", privacy)
                 .put("hideNames", hideNames).put("widgetCat", widgetCat).put("widgetCafes", widgetCafes).put("widgetOpacity", widgetOpacity)
-                .put("catMessages", catMessages).put("hat", hat).put("prop", prop).put("contact", contact).put("phone", phone).put("prize", prize).put("pickPrize", pickPrize).put("mine", mine).put("phrases", JSONArray(phrases))
+                .put("catMessages", catMessages).put("hat", hat).put("prop", prop).put("contact", contact).put("phone", phone).put("prize", prize).put("pickPrize", pickPrize).put("fixed", fixed).put("prizeDays", prizeDays).put("prizeFrom", prizeFrom?.toString() ?: "")
+                .put("prizes", JSONArray(prizes.map { JSONObject().put("name", it.name).put("icon", it.icon) })).put("mine", mine).put("phrases", JSONArray(phrases))
                 .put("cats", JSONArray(cats.map { JSONObject().put("name", it.name).put("base", it.base.name).put("fur", it.fur.name).put("eyes", it.eyes.name) })).put("widgetTip", widgetTip).put("card", card.run {
                     JSONObject().put("pet", pet?.name ?: "").put("pose", pose.name).put("palette", palette?.name ?: "").put("light", light?.toString() ?: "").put("square", square)
                         .put("title", title).put("streak", streak).put("progress", progress).put("date", date).put("name", name).put("accessories", accessories) })
@@ -73,14 +76,21 @@ object Codec {
             o.getInt("bonusCafes").coerceAtLeast(0), o.getJSONArray("celebrated").ints().toSet(),
             s.keys().asSequence().associateWith { LocalDateTime.parse(s.getString(it)) }, LocalDate.parse(o.getString("start")), o.getInt("goalDays").coerceIn(1, 366),
             Prefs(
-                Pet.entries.firstOrNull { it.name == q.optString("pet") && (it != Pet.MIO || cats.isNotEmpty()) } ?: Pet.PADME, q.getString("name"), Mode.valueOf(q.getString("mode")), Palette.valueOf(q.getString("palette")), q.getBoolean("animations"), q.getBoolean("privacy"),
+                Pet.entries.firstOrNull { it.name == q.optString("pet") && (it != Pet.MIO || cats.isNotEmpty()) } ?: Pet.PADME, q.getString("name"), Mode.valueOf(q.getString("mode")), Lang.entries.firstOrNull { it.name == q.optString("lang") }, Palette.valueOf(q.getString("palette")), q.getBoolean("animations"), q.getBoolean("privacy"),
                 q.getBoolean("hideNames"), q.getBoolean("widgetCat"), q.getBoolean("widgetCafes"), q.getInt("widgetOpacity").coerceIn(0, 100), q.getBoolean("catMessages"),
                 q.getString("hat"), q.getString("prop"), q.getString("contact"), q.getString("phone").filter { it.isDigit() }, q.getString("prize"),
                 // Antes de la 2.4 se escribía un solo premio: si no era café, se respeta como elección.
-                q.optBoolean("pickPrize", q.getString("prize") != COFFEE),
+                q.optBoolean("pickPrize", q.getString("prize") != COFFEE), q.optString("fixed", COFFEE).ifBlank { COFFEE },
+                q.optJSONArray("prizes")?.objects()?.map { Prize(it.getString("name").take(40), it.optString("icon")) }.orEmpty(),
+                q.optInt("prizeDays", DAYS_PER_CAFE).takeIf { it in PRIZE_DAYS } ?: DAYS_PER_CAFE, q.optString("prizeFrom").takeIf { it.isNotBlank() }?.let(LocalDate::parse),
                 cats, q.optInt("mine").coerceIn(0, maxOf(0, cats.size - 1)), q.optJSONArray("phrases")?.strings().orEmpty().take(MAX_PHRASES), q.optBoolean("widgetTip", true),
                 q.optJSONObject("card")?.let(::card) ?: CardStyle(),
             ),
+            o.optJSONObject("feels")?.let { f -> f.keys().asSequence().associate { k -> LocalDate.parse(k) to f.getJSONObject(k).let { Feel(it.getInt("l").coerceIn(1, 5), it.optString("n").take(MAX_NOTE)) } } }.orEmpty(),
+            o.optJSONArray("visits")?.objects()?.map { x ->
+                Visit(x.getString("id"), VisitKind.valueOf(x.getString("kind")), x.getString("title"), LocalDateTime.parse(x.getString("at")), x.optString("note"),
+                    x.getJSONArray("leads").ints().filter { it in LEADS }.toSet(), x.optInt("every").coerceIn(0, 366))
+            }.orEmpty().sortedBy { it.at },
         )
     }
 

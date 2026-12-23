@@ -9,9 +9,11 @@ class Colors(
 )
 
 /** Cada paleta es un tono; las variantes clara y oscura salen de la misma receta. `days` = racha que la desbloquea. */
-enum class Palette(val label: String, private val hue: Float, private val sat: Float, val days: Int = 0) {
-    AZUL("azul", 230f, .53f), MUSGO("verde musgo", 86f, .30f), ROSADO("rosado", 342f, .40f),
-    LAVANDA("lavanda", 266f, .36f, 14), MENTA("menta", 166f, .40f, 30), ATARDECER("atardecer", 16f, .50f, 60), DORADO("dorado", 42f, .55f, 100);
+enum class Palette(private val name3: Say, private val hue: Float, private val sat: Float, val days: Int = 0) {
+    AZUL(Say("azul", "blue", "azul"), 230f, .53f), MUSGO(Say("verde musgo", "moss green", "verde-musgo"), 86f, .30f), ROSADO(Say("rosado", "pink", "rosa"), 342f, .40f),
+    LAVANDA(Say("lavanda", "lavender", "lavanda"), 266f, .36f, 14), MENTA(Say("menta", "mint", "menta"), 166f, .40f, 30), ATARDECER(Say("atardecer", "sunset", "pôr do sol"), 16f, .50f, 60), DORADO(Say("dorado", "gold", "dourado"), 42f, .55f, 100);
+
+    val label get() = name3.now
 
     /** Verdes y amarillos se ven más luminosos: su versión oscura baja un poco para que el texto se lea. */
     private val deep = if (hue in 40f..180f) .82f else 1f
@@ -42,4 +44,4 @@ const val INK = 0xFF14204F.toInt()
 
 /** Colores de los medicamentos. */
 val MED_COLORS = intArrayOf(0xFF8DBBF5.toInt(), 0xFFF08A9B.toInt(), 0xFFA9C46C.toInt(), 0xFFF5C15C.toInt(), 0xFFB79BEA.toInt(), 0xFF6CC7B9.toInt(), 0xFFF29B66.toInt(), 0xFFD9D2C5.toInt())
-val MED_COLOR_NAMES = listOf("azul", "rosa", "verde", "amarillo", "lila", "turquesa", "naranja", "crema")
+val MED_COLOR_NAMES get() = tr("azul,rosa,verde,amarillo,lila,turquesa,naranja,crema", "blue,pink,green,yellow,lilac,turquoise,orange,cream", "azul,rosa,verde,amarelo,lilás,turquesa,laranja,creme").split(",")

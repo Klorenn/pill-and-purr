@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Pill &amp; Purr</string>
-    <string name="widget_large">Pill &amp; Purr grande</string>
-    <string name="widget_medium">Pill &amp; Purr mediano</string>
-    <string name="widget_small">Pill &amp; Purr chico</string>
-    <string name="widget_description">Marca tus tomas con tu gato</string>
+    <string name="app_name" translatable="false">Pill &amp; Purr</string>
+    <string name="widget_large">Pill &amp; Purr large</string>
+    <string name="widget_medium">Pill &amp; Purr medium</string>
+    <string name="widget_small">Pill &amp; Purr small</string>
+    <string name="widget_description">Mark your doses with your cat</string>
     <color name="icon_green">#B0CF94</color>
     <color name="navy">#1E2A61</color>
     <style name="App" parent="@android:style/Theme.DeviceDefault.Light.NoActionBar">

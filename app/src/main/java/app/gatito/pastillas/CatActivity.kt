@@ -38,23 +38,23 @@ class CatActivity : Activity() {
         fun swatch(name: String, rgb: Int, on: Boolean, desc: String, pick: () -> Unit): View {
             val c = rgb or (0xFF shl 24)
             val ink = if ((rgb shr 16 and 255) * 299 + (rgb shr 8 and 255) * 587 + (rgb and 255) * 114 > 140_000) INK else -1
-            return tap(text((if (on) "✓ " else "") + name.cap(), 13.5f, ink, center = true).apply { setPadding(dp(13), dp(6), dp(13), dp(6)); minHeight = dp(46); isSelected = on }, c, desc + if (on) ", elegido" else "", pick)
+            return tap(text((if (on) "✓ " else "") + name.cap(), 13.5f, ink, center = true).apply { setPadding(dp(13), dp(6), dp(13), dp(6)); minHeight = dp(46); isSelected = on }, c, desc + if (on) tr(", elegido", ", selected", ", selecionado") else "", pick)
                 .apply { background = box(c, if (on) t.title else t.off) }
         }
-        section("Nombre")
-        put(input(look.name, "Michi", InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_WORDS) { look = look.copy(name = it.take(20)) })
-        section("Pelaje"); put(choice(COATS, look.base) { set { copy(base = it) } })
-        section("Color"); Fur.entries.chunked(6).forEach { l -> put(chips(*l.map { x -> swatch(x.label, if (look.base == Pet.TIGER) x.light else blend(x), x == look.fur, "Pelaje ${x.label}") { set { copy(fur = x) } } }.toTypedArray())) }
-        section("Ojos"); put(chips(*Eyes.entries.map { x -> swatch(x.label, x.color, x == look.eyes, "Ojos ${x.label}") { set { copy(eyes = x) } } }.toTypedArray()))
-        section("Míralo en cada momento"); put(choice(MOODS, mood) { mood = it; render() })
-        if (index >= 0) put(button("eliminar este gato", false) { confirm("¿Eliminar a ${look.name}?", "Tus tomas y tu racha no cambian.", "Eliminar") { delete() } }, 22)
+        section(tr("Nombre", "Name", "Nome"))
+        put(input(look.name, tr("Michi", "Whiskers", "Mingau"), InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_WORDS) { look = look.copy(name = it.take(20)) })
+        section(tr("Pelaje", "Coat", "Pelagem")); put(choice(COATS, look.base) { set { copy(base = it) } })
+        section(tr("Color", "Color", "Cor")); Fur.entries.chunked(6).forEach { l -> put(chips(*l.map { x -> swatch(x.label, if (look.base == Pet.TIGER) x.light else blend(x), x == look.fur, tr("Pelaje ${x.label}", "${x.label} coat", "Pelagem ${x.label}")) { set { copy(fur = x) } } }.toTypedArray())) }
+        section(tr("Ojos", "Eyes", "Olhos")); put(chips(*Eyes.entries.map { x -> swatch(x.label, x.color, x == look.eyes, tr("Ojos ${x.label}", "${x.label} eyes", "Olhos ${x.label}")) { set { copy(eyes = x) } } }.toTypedArray()))
+        section(tr("Míralo en cada momento", "See every mood", "Veja em cada momento")); put(choice(MOODS, mood) { mood = it; render() })
+        if (index >= 0) put(button(tr("eliminar este gato", "delete this cat", "excluir este gato"), false) { confirm(tr("¿Eliminar a ${look.name}?", "Delete ${look.name}?", "Excluir ${look.name}?"), tr("Tus tomas y tu racha no cambian.", "Your doses and streak won't change.", "Suas doses e sua sequência não mudam."), tr("Eliminar", "Delete", "Excluir")) { delete() } }, 22)
 
         val sv = KeepScroll(a, y).apply { addView(box) }
         val root = column().apply {
-            addView(text(if (index < 0) "Crea tu gato" else "Edita tu gato", 24f, t.title, true).apply { setPadding(dp(18), dp(12), dp(18), dp(8)) }, lp())
+            addView(text(if (index < 0) tr("Crea tu gato", "Create your cat", "Crie seu gato") else tr("Edita tu gato", "Edit your cat", "Edite seu gato"), 24f, t.title, true).apply { setPadding(dp(18), dp(12), dp(18), dp(8)) }, lp())
             addView(CatView(a, Pet.MIO, mood, null, null, true, look), LinearLayout.LayoutParams(MATCH_PARENT, 0, 7f))
             addView(sv, LinearLayout.LayoutParams(MATCH_PARENT, 0, 11f))
-            addView(column(12).apply { setBackgroundColor(t.card); addView(button("guardar") { save() }, lp()) }, lp())
+            addView(column(12).apply { setBackgroundColor(t.card); addView(button(tr("guardar", "save", "salvar")) { save() }, lp()) }, lp())
         }
         window(root); setContentView(root); scroll = sv
     }
@@ -63,16 +63,16 @@ class CatActivity : Activity() {
 
     private fun store(edit: Prefs.() -> Prefs) = try {
         Store.update(this) { it.copy(prefs = it.prefs.edit()) }; Store.changed(this); finish()
-    } catch (_: Exception) { ui.problem("No se pudo guardar. Intenta de nuevo.") }
+    } catch (_: Exception) { ui.problem(tr("No se pudo guardar. Intenta de nuevo.", "Couldn't save. Try again.", "Não foi possível salvar. Tente de novo.")) }
 
     private fun save() {
         val cat = look.copy(name = look.name.trim())
-        if (cat.name.isEmpty()) { android.widget.Toast.makeText(this, "Ponle un nombre a tu gato", android.widget.Toast.LENGTH_LONG).show(); scroll?.smoothScrollTo(0, 0); return }
+        if (cat.name.isEmpty()) { android.widget.Toast.makeText(this, tr("Ponle un nombre a tu gato", "Give your cat a name", "Dê um nome ao seu gato"), android.widget.Toast.LENGTH_LONG).show(); scroll?.smoothScrollTo(0, 0); return }
         store { putCat(index, cat) }
     }
     private fun delete() = store { dropCat(index) }
 
     private companion object {
-        val MOODS = listOf("Tranquilo" to Mood.NEUTRAL, "Feliz" to Mood.HAPPY, "Enojado" to Mood.ANGRY, "Pensando" to Mood.THINKING, "Con café" to Mood.COFFEE, "Descansando" to Mood.RESTING)
+        val MOODS get() = listOf(tr("Tranquilo", "Calm", "Tranquilo") to Mood.NEUTRAL, tr("Feliz", "Happy", "Feliz") to Mood.HAPPY, tr("Enojado", "Angry", "Bravo") to Mood.ANGRY, tr("Pensando", "Thinking", "Pensando") to Mood.THINKING, tr("Con café", "With coffee", "Com café") to Mood.COFFEE, tr("Descansando", "Resting", "Descansando") to Mood.RESTING)
     }
 }

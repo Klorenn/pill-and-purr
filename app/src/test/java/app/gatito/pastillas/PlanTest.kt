@@ -208,14 +208,50 @@ class ReportTest {
 
     @Test fun premioFijoOElegido() {
         val d = LocalDate.of(2026, 12, 22); val at = d.atTime(9, 0)
-        assertEquals("cafecito", Prefs(prize = "postre").reward); assertEquals("premio", Prefs(pickPrize = true).reward)
-        assertEquals("¡Completé una semana! Mi premio: ida al cine 🎁", prizeMessage("ida al cine"))
+        assertEquals("un cafecito", Prefs(prize = "postre").reward); assertEquals("premio", Prefs(pickPrize = true).reward)
+        assertEquals("¡Completé una semana! Mi premio: una ida al cine 🎁", prizeMessage("ida al cine"))
         val p = Plan(start = d, bonusCafes = 2, prefs = Prefs(prize = "postre", pickPrize = true)).redeem(d, 0, at, "postre").redeem(d, 1, at)
         assertEquals(listOf("postre", COFFEE), p.redemptions.map { it.prize }); assertEquals(p, Codec.decode(Codec.encode(p)))
         // Datos de la 2.3: un premio propio se respeta y el café sigue siendo fijo.
         fun old(x: Plan) = Codec.decode(Codec.encode(x).replace("\"pickPrize\"", "\"x\"").replace("\"redemptionPrizes\"", "\"y\""))
         old(p).let { assertTrue(it.prefs.pickPrize); assertEquals(listOf("postre", "postre"), it.redemptions.map { r -> r.prize }) }
         assertFalse(old(p.copy(prefs = Prefs())).prefs.pickPrize)
+    }
+
+    @Test fun animoYCitas() {
+        val d = LocalDate.of(2026, 12, 23); val now = d.atTime(9, 0)
+        val dentist = Visit("v", VisitKind.VISIT, "Dentista", d.plusDays(1).atTime(10, 0), "Llevar radiografía")
+        val refill = Visit("r", VisitKind.REFILL, "Hierro", d.minusDays(40).atTime(10, 0), leads = setOf(0), every = 30)
+        val p = Plan(start = d).rollover(d).saveVisit(dentist).saveVisit(refill).feel(d, Feel(5, " Bien ")).feel(d.minusDays(1), Feel(2))
+        assertEquals(listOf("r", "v"), p.visits.map { it.id }); assertEquals(listOf(0, 1, 0, 0, 1), p.feelCounts(d.minusDays(3), d)); assertEquals("Bien", p.feels[d]!!.note)
+        assertEquals(p, Codec.decode(Codec.encode(p))); assertNull(p.feel(d, null).feels[d])
+        assertEquals(d.atTime(10, 0), p.nextWake(now)) // un día antes de la cita
+        assertEquals(d.plusDays(20).atTime(10, 0), p.finishVisit("r", now).visits.last().at); assertEquals(1, p.finishVisit("v", now).visits.size)
+        Prefs().visitNotice(dentist, d).let { assertEquals("Dentista · Mañana, 10:00 a. m.", it.short); assertTrue(it.long.contains("radiografía")) }
+        assertFalse("${Prefs(privacy = true).visitNotice(dentist, d)}".contains("Dentista"))
+        assertFalse(Report.csv(p, d).contains("Bien"))
+    }
+
+    @Test fun idiomas() = try {
+        val nine = LocalTime.of(21, 5); val d = LocalDate.of(2026, 12, 23)
+        Lang.now = Lang.EN; assertEquals("9:05 PM", formatTime(nine)); assertEquals("Wednesday, December 23", d.format(DAY_DATE)); assertEquals("a coffee", Prefs().reward); assertEquals("blue", Palette.AZUL.label); assertEquals("All done today!", CardStyle().shownTitle)
+        Lang.now = Lang.PT; assertEquals("21:05", formatTime(nine)); assertEquals("quarta-feira, 23 de dezembro", d.format(DAY_DATE)); assertEquals("Em dezembro", HATS.first { it.id == "santa" }.locked)
+        assertEquals(8, MED_COLOR_NAMES.size); assertEquals(7, WEEK_LETTERS.length)
+        assertEquals(listOf(Lang.ES, Lang.PT, Lang.EN), listOf("es-CL", "pt-PT", "fr").map { Lang.system(java.util.Locale.forLanguageTag(it)) })
+        val p = Plan(start = d, prefs = Prefs(lang = Lang.PT)); assertEquals(Lang.PT, Codec.decode(Codec.encode(p)).prefs.lang)
+    } finally { Lang.now = Lang.ES }
+
+    @Test fun premioPersonalizable() {
+        val d = LocalDate.of(2026, 12, 1); val key = "a@09:00"
+        fun run(p: Plan, from: Int, to: Int) = (from..to).fold(p) { q, i -> val x = d.plusDays(i.toLong()); q.rollover(x).mark(x, key, Status.TAKEN, x.atTime(9, 1)) }
+        val nine = run(Plan(listOf(Med("a", "A", listOf(LocalTime.of(9, 0)), d)), start = d), 0, 8); val today = d.plusDays(8)
+        assertEquals(1, nine.cafes(today)); assertEquals(2, nine.cafeBoxes(today))
+        val three = nine.setPrizeDays(today, 3) // conserva lo ganado y no regala premios por días viejos
+        assertEquals(1, three.cafes(today)); assertEquals(0, three.cafeBoxes(today)); assertEquals(9, three.streaks(today).current)
+        run(three, 9, 11).let { assertEquals(2, it.cafes(d.plusDays(11))); assertEquals(3, it.cafeBoxes(d.plusDays(11))) }
+        val own = three.copy(prefs = three.prefs.putPrize(-1, Prize("Tarde de juegos", "game")))
+        assertEquals("Tarde de juegos", own.prefs.reward); assertEquals(own, Codec.decode(Codec.encode(own)))
+        assertEquals("Pizza", own.prefs.putPrize(0, Prize("Pizza", "pizza")).reward); assertEquals(COFFEE, own.prefs.dropPrize(0).fixed)
     }
 
     @Test fun mayusculasYFoto() {

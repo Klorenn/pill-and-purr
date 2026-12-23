@@ -8,13 +8,13 @@ import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 
 object Report {
-    private fun state(d: Dose, past: Boolean) = when (d.status) { Status.TAKEN -> "Tomada"; Status.SKIPPED -> "Omitida"; else -> if (past) "Sin registrar" else "Pendiente" }
+    private fun state(d: Dose, past: Boolean) = when (d.status) { Status.TAKEN -> tr("Tomada", "Taken", "Tomada"); Status.SKIPPED -> tr("Omitida", "Skipped", "Pulada"); else -> if (past) tr("Sin registrar", "Not logged", "Sem registro") else tr("Pendiente", "Pending", "Pendente") }
 
     /** Comillas de CSV, y un apóstrofo si una hoja de cálculo pudiera leer el texto como fórmula. */
     private fun cell(s: String) = (if (s.isNotEmpty() && s[0] in "=+-@\t\r") "'$s" else s).let { if (it.any { ch -> ch in ",\"\n\r" }) "\"${it.replace("\"", "\"\"")}\"" else it }
 
     fun csv(p: Plan, today: LocalDate): String = buildString {
-        append("\uFEFFFecha,Medicamento,Dosis,Hora programada,Hora real,Estado\r\n")
+        append(tr("\uFEFFFecha,Medicamento,Dosis,Hora programada,Hora real,Estado\r\n", "\uFEFFDate,Medicine,Dose,Scheduled time,Actual time,Status\r\n", "\uFEFFData,Medicamento,Dose,Hora programada,Hora real,Estado\r\n"))
         p.days.toSortedMap().filterKeys { it <= today }.forEach { (day, l) -> l.forEach { d ->
             append(listOf("$day", d.name, d.amount, "${d.time}", d.at?.format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm")) ?: "", state(d, day < today)).joinToString(",") { cell(it) }).append("\r\n")
         } }
@@ -30,7 +30,7 @@ object Report {
         fun next() {
             if (number > 0) doc.finishPage(page)
             page = doc.startPage(PdfDocument.PageInfo.Builder(595, 842, ++number).create()); y = 56f
-            page.canvas.drawText("Pill & Purr · página $number", 48f, 815f, paint(9f, false, gray))
+            page.canvas.drawText(tr("Pill & Purr · página $number", "Pill & Purr · page $number", "Pill & Purr · página $number"), 48f, 815f, paint(9f, false, gray))
         }
         fun fit(s: String, w: Float, q: Paint) = if (q.measureText(s) <= w) s else s.take(q.breakText(s, true, w - q.measureText("…"), null)) + "…"
         fun line(s: String, size: Float = 11f, bold: Boolean = false, color: Int = ink, gap: Float = 6f) {
@@ -45,19 +45,19 @@ object Report {
         }
         next()
         val s = p.summary(from, to, today); val k = p.streaks(today)
-        line("Informe de cumplimiento", 22f, true); line(month.format(MONTH_DATE).replaceFirstChar { it.uppercase() }, 14f, false, gray, 14f)
-        if (p.prefs.name.isNotBlank()) line("Nombre: ${p.prefs.name}")
-        line("Cumplimiento: ${s.percent?.let { "$it %" } ?: "sin datos"}", 14f, true)
-        line("Tomadas: ${s.taken}   Omitidas: ${s.skipped}   Sin registrar: ${s.missed}")
-        line("Días completos: ${s.completeDays} de ${s.scheduledDays}")
-        line("Racha actual: ${plural(k.current, "día", "días")}   Racha más larga: ${plural(k.best, "día", "días")}", gap = 14f)
-        line("Horarios que más se quedan sin registrar", 13f, true)
-        p.forgotten(from, to, today).ifEmpty { null }?.forEach { line("${formatTime(it.time)}: ${it.missed} de ${it.total} tomas") } ?: line("Ninguno este mes")
-        y += 10; line("Detalle", 13f, true, gap = 8f)
-        row(listOf("Fecha", "Medicamento", "Dosis", "Programada", "Real", "Estado"), true)
+        line(tr("Informe de cumplimiento", "Adherence report", "Relatório de adesão"), 22f, true); line(month.format(MONTH_DATE).replaceFirstChar { it.uppercase() }, 14f, false, gray, 14f)
+        if (p.prefs.name.isNotBlank()) line(tr("Nombre: ${p.prefs.name}", "Name: ${p.prefs.name}", "Nome: ${p.prefs.name}"))
+        line(tr("Cumplimiento: ${s.percent?.let { "$it %" } ?: "sin datos"}", "Adherence: ${s.percent?.let { "$it%" } ?: "no data"}", "Adesão: ${s.percent?.let { "$it%" } ?: "sem dados"}"), 14f, true)
+        line(tr("Tomadas: ${s.taken}   Omitidas: ${s.skipped}   Sin registrar: ${s.missed}", "Taken: ${s.taken}   Skipped: ${s.skipped}   Not logged: ${s.missed}", "Tomadas: ${s.taken}   Puladas: ${s.skipped}   Sem registro: ${s.missed}"))
+        line(tr("Días completos: ${s.completeDays} de ${s.scheduledDays}", "Completed days: ${s.completeDays} of ${s.scheduledDays}", "Dias completos: ${s.completeDays} de ${s.scheduledDays}"))
+        line(tr("Racha actual: ${plural(k.current, "día", "días")}   Racha más larga: ${plural(k.best, "día", "días")}", "Current streak: ${plural(k.current, "day", "days")}   Longest streak: ${plural(k.best, "day", "days")}", "Sequência atual: ${plural(k.current, "dia", "dias")}   Maior sequência: ${plural(k.best, "dia", "dias")}"), gap = 14f)
+        line(tr("Horarios que más se quedan sin registrar", "Times most often left unlogged", "Horários que mais ficam sem registro"), 13f, true)
+        p.forgotten(from, to, today).ifEmpty { null }?.forEach { line(tr("${formatTime(it.time)}: ${it.missed} de ${it.total} tomas", "${formatTime(it.time)}: ${it.missed} of ${it.total} doses", "${formatTime(it.time)}: ${it.missed} de ${it.total} doses")) } ?: line(tr("Ninguno este mes", "None this month", "Nenhum neste mês"))
+        y += 10; line(tr("Detalle", "Details", "Detalhes"), 13f, true, gap = 8f)
+        row(listOf(tr("Fecha", "Date", "Data"), tr("Medicamento", "Medicine", "Medicamento"), tr("Dosis", "Dose", "Dose"), tr("Programada", "Scheduled", "Programada"), tr("Real", "Actual", "Real"), tr("Estado", "Status", "Estado")), true)
         p.days.toSortedMap().filterKeys { it in from..to && it <= today }.forEach { (day, l) -> l.forEach { d ->
             row(listOf("$day", d.name, d.amount, formatTime(d.time), d.at?.let { formatTime(it.toLocalTime()) } ?: "", state(d, day < today))) } }
-        y += 10; line("Registro personal de hábitos. No sustituye la indicación de un profesional de la salud.", 9f, false, gray)
+        y += 10; line(tr("Registro personal de hábitos. No sustituye la indicación de un profesional de la salud.", "Personal habit log. It does not replace advice from a healthcare professional.", "Registro pessoal de hábitos. Não substitui a orientação de um profissional de saúde."), 9f, false, gray)
         doc.finishPage(page); doc.writeTo(out); doc.close()
     }
 }

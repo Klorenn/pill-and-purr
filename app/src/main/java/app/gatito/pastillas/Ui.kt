@@ -79,7 +79,7 @@ class Ui(val a: Activity, val t: Colors, val pet: Pet = Pet.PADME) {
             minimumHeight = dp(60); setPadding(dp(16), dp(10), dp(16), dp(10))
             addView(column().apply { addView(text(title, 17f, t.title, true)); if (!open) addView(text(summary.cap(), 13f).apply { maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END }) }, lp(0, weight = 1f))
             addView(text(if (open) "−" else "+", 24f, t.title, true), lp(WRAP_CONTENT, start = 10))
-        }, t.card, "$title. ${if (open) "Cerrar" else "$summary. Abrir"}", click), lp())
+        }, t.card, tr("$title. ${if (open) "Cerrar" else "$summary. Abrir"}", "$title. ${if (open) "Close" else "$summary. Open"}", "$title. ${if (open) "Fechar" else "$summary. Abrir"}"), click), lp())
         if (open) addView(column(16).apply { setPadding(paddingLeft, 0, paddingRight, paddingBottom); fill() }, lp())
         parent.addView(this, lp(top = 12))
     }
@@ -98,7 +98,7 @@ class Ui(val a: Activity, val t: Colors, val pet: Pet = Pet.PADME) {
         gravity = Gravity.CENTER; isSelected = on; minimumHeight = dp(112)
         addView(image(Pixel.sticker(s, dp(60))), lp(60, 60)); addView(text(title.cap(), 15f, if (on) t.onMain else t.title, true, true), lp(top = 6))
         if (detail.isNotEmpty()) addView(text(detail, 12.5f, if (on) t.onMain else t.text, center = true), lp(top = 2))
-    }, if (on) t.main else t.slot, "$title${if (detail.isNotEmpty()) ", $detail" else ""}${if (on) ", elegido" else ""}", click)
+    }, if (on) t.main else t.slot, tr("$title${if (detail.isNotEmpty()) ", $detail" else ""}${if (on) ", elegido" else ""}", "$title${if (detail.isNotEmpty()) ", $detail" else ""}${if (on) ", selected" else ""}", "$title${if (detail.isNotEmpty()) ", $detail" else ""}${if (on) ", selecionado" else ""}"), click)
     /** Tarjetas de dos en dos, del mismo alto. */
     fun tiles(list: List<View>) = column().apply { list.chunked(2).forEachIndexed { r, pair ->
         addView(row().apply { pair.forEachIndexed { i, v -> addView(v, lp(0, MATCH_PARENT, 1f, start = if (i > 0) 8 else 0)) } }, lp(top = if (r > 0) 8 else 0)) } }
@@ -112,7 +112,7 @@ class Ui(val a: Activity, val t: Colors, val pet: Pet = Pet.PADME) {
         minimumHeight = dp(48); setPadding(dp(12), dp(8), dp(12), dp(8))
         addView(column().apply { addView(text(title, 15f, t.title)); if (detail.isNotEmpty()) addView(text(detail, 12.5f)) }, lp(0, weight = 1f))
         addView(image(Art(t, d).status(if (on) Status.TAKEN else Status.PENDING, dp(26))), lp(26, 26, start = 10))
-    }, t.slot, "$title, ${if (on) "activado" else "desactivado"}") { click(!on) }
+    }, t.slot, tr("$title, ${if (on) "activado" else "desactivado"}", "$title, ${if (on) "on" else "off"}", "$title, ${if (on) "ativado" else "desativado"}")) { click(!on) }
 
     fun input(value: String, hint: String, type: Int, change: (String) -> Unit) = EditText(a).apply {
         isSaveEnabled = false; inputType = type; setText(value); this.hint = hint; textSize = 16f; isSingleLine = true
@@ -129,21 +129,21 @@ class Ui(val a: Activity, val t: Colors, val pet: Pet = Pet.PADME) {
     fun ask(title: String, value: String, hint: String, type: Int = InputType.TYPE_CLASS_TEXT, error: (String) -> String? = { null }, save: (String) -> Unit): AlertDialog {
         var now = value
         val field = input(value, hint, type) { now = it }
-        val dialog = AlertDialog.Builder(a, dialogTheme).setTitle(title).setView(column(20).apply { addView(field, lp()) }).setNegativeButton("Cancelar", null).setPositiveButton("Guardar", null).create()
+        val dialog = AlertDialog.Builder(a, dialogTheme).setTitle(title).setView(column(20).apply { addView(field, lp()) }).setNegativeButton(tr("Cancelar", "Cancel", "Cancelar"), null).setPositiveButton(tr("Guardar", "Save", "Salvar"), null).create()
         dialog.show()
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener { val e = error(now.trim()); if (e != null) field.error = e else { save(now.trim()); dialog.dismiss() } }
         return dialog
     }
     fun confirm(title: String, message: String, yes: String, act: () -> Unit) {
-        AlertDialog.Builder(a).setTitle(title).setMessage(message).setNegativeButton("Cancelar", null).setPositiveButton(yes) { _, _ -> act() }.show()
+        AlertDialog.Builder(a).setTitle(title).setMessage(message).setNegativeButton(tr("Cancelar", "Cancel", "Cancelar"), null).setPositiveButton(yes) { _, _ -> act() }.show()
     }
 
     /** Error técnico, con el gato enojado. */
     fun problem(message: String) {
         AlertDialog.Builder(a).setView(column(20).apply {
-            addView(CatView(a, pet, Mood.ANGRY, null, null, true), lp(h = 150)); addView(text("Algo falló", 19f, center = true).apply { setTextAppearance(android.R.style.TextAppearance_DeviceDefault_DialogWindowTitle) }, lp())
+            addView(CatView(a, pet, Mood.ANGRY, null, null, true), lp(h = 150)); addView(text(tr("Algo falló", "Something went wrong", "Algo deu errado"), 19f, center = true).apply { setTextAppearance(android.R.style.TextAppearance_DeviceDefault_DialogWindowTitle) }, lp())
             addView(TextView(a).apply { text = message; gravity = Gravity.CENTER }, lp(top = 6))
-        }).setPositiveButton("Entendido", null).show()
+        }).setPositiveButton(tr("Entendido", "Got it", "Entendi"), null).show()
     }
 
     /** Trabajo en segundo plano con el gato pensando. */
@@ -155,7 +155,7 @@ class Ui(val a: Activity, val t: Colors, val pet: Pet = Pet.PADME) {
             a.runOnUiThread {
                 if (a.isDestroyed) return@runOnUiThread
                 wait.dismiss()
-                r.onSuccess(done).onFailure { problem(it.message?.takeIf { _ -> it is IllegalArgumentException } ?: "No se pudo completar. Tus datos no cambiaron.") }
+                r.onSuccess(done).onFailure { problem(it.message?.takeIf { _ -> it is IllegalArgumentException } ?: tr("No se pudo completar. Tus datos no cambiaron.", "Couldn't finish. Your data didn't change.", "Não foi possível concluir. Seus dados não mudaram.")) }
             }
         }.start()
     }
@@ -179,7 +179,7 @@ class Ui(val a: Activity, val t: Colors, val pet: Pet = Pet.PADME) {
         gravity = Gravity.BOTTOM
         list.forEach { (name, v) ->
             addView(column().apply {
-                gravity = Gravity.CENTER_HORIZONTAL or Gravity.BOTTOM; contentDescription = "$name: ${v?.let { "$it por ciento" } ?: "sin datos"}"
+                gravity = Gravity.CENTER_HORIZONTAL or Gravity.BOTTOM; contentDescription = tr("$name: ${v?.let { "$it por ciento" } ?: "sin datos"}", "$name: ${v?.let { "$it percent" } ?: "no data"}", "$name: ${v?.let { "$it por cento" } ?: "sem dados"}")
                 addView(View(a).apply { setBackgroundColor(if (v == null) t.slot else t.lit) }, lp(16, maxOf(3, (v ?: 0) * 56 / 100)))
                 addView(text(name, 11f, center = true), lp(top = 4))
             }, lp(0, 82, 1f))

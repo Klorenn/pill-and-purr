@@ -12,12 +12,12 @@ class Sprite(vararg val rows: String) {
 
 /** `#` color principal, `o` claro, `w` brillo, `K` contorno. */
 val MED_ICONS = listOf(
-    "cápsula" to Sprite(".KKKKKKKKK.", "K#####ooooK", "K#w###ooooK", "K#####ooooK", "K#####ooooK", ".KKKKKKKKK."),
-    "tableta" to Sprite("..KKKKK..", ".K#####K.", "K##w####K", "K#######K", "KoooooooK", "K#######K", "K#######K", ".K#####K.", "..KKKKK.."),
-    "gotas" to Sprite("...K...", "..K#K..", "..K#K..", ".K###K.", "K#####K", "Kw####K", "K#w###K", ".K###K.", "..KKK.."),
-    "frasco" to Sprite(".KKKKKKK.", ".KoooooK.", ".KKKKKKK.", "K#######K", "K#ooooo#K", "K#oo#oo#K", "K#o###o#K", "K#oo#oo#K", "K#######K", ".KKKKKKK."),
-    "hoja" to Sprite("....KKKKK", "..KK####K", ".K###o##K", ".K##o###K", "K##o###K.", "K#o####K.", "K#o##KK..", "KoKKK....", "KK......."),
-    "corazón" to Sprite(".KKK.KKK.", "K###K###K", "K#w#####K", "K#######K", ".K#####K.", "..K###K..", "...K#K...", "....K...."),
+    Say("cápsula", "capsule", "cápsula") to Sprite(".KKKKKKKKK.", "K#####ooooK", "K#w###ooooK", "K#####ooooK", "K#####ooooK", ".KKKKKKKKK."),
+    Say("tableta", "tablet", "comprimido") to Sprite("..KKKKK..", ".K#####K.", "K##w####K", "K#######K", "KoooooooK", "K#######K", "K#######K", ".K#####K.", "..KKKKK.."),
+    Say("gotas", "drops", "gotas") to Sprite("...K...", "..K#K..", "..K#K..", ".K###K.", "K#####K", "Kw####K", "K#w###K", ".K###K.", "..KKK.."),
+    Say("frasco", "bottle", "frasco") to Sprite(".KKKKKKK.", ".KoooooK.", ".KKKKKKK.", "K#######K", "K#ooooo#K", "K#oo#oo#K", "K#o###o#K", "K#oo#oo#K", "K#######K", ".KKKKKKK."),
+    Say("hoja", "leaf", "folha") to Sprite("....KKKKK", "..KK####K", ".K###o##K", ".K##o###K", "K##o###K.", "K#o####K.", "K#o##KK..", "KoKKK....", "KK......."),
+    Say("corazón", "heart", "coração") to Sprite(".KKK.KKK.", "K###K###K", "K#w#####K", "K#######K", ".K#####K.", "..K###K..", "...K#K...", "....K...."),
 )
 
 object Icons {
@@ -27,28 +27,31 @@ object Icons {
     val gear = Sprite("...###...", ".#.###.#.", ".#######.", "###...###", "###...###", "###...###", ".#######.", ".#.###.#.", "...###...")
     val check = Sprite("......##", ".....##.", "##..##..", ".####...", "..##....")
     val minus = Sprite("######", "######")
+    val gift = Sprite("..##.##..", "...###...", "####.####", "####.####", ".........", ".###.###.", ".###.###.", ".###.###.", ".###.###.")
 }
 
 /** Accesorios del gato. `days` es la racha que lo desbloquea; los de temporada son gratis, pero solo en sus meses. */
-class Accessory(val id: String, val label: String, val days: Int, val sprite: Sprite, val months: List<Int> = emptyList()) {
+class Accessory(val id: String, private val name3: Say, val days: Int, val sprite: Sprite, val months: List<Int> = emptyList()) {
+    val label get() = name3.now
+    val seasonal get() = months.isNotEmpty()
     fun open(best: Int, today: java.time.LocalDate) = if (months.isEmpty()) best >= days else today.monthValue in months
-    val locked get() = if (months.isEmpty()) "$days días" else "En " + java.time.Month.of(months[0]).getDisplayName(java.time.format.TextStyle.FULL, ES)
-    val how get() = if (months.isEmpty()) "Se desbloquea con $days días seguidos" else "Vuelve ${locked.lowercase()}"
+    val locked get() = if (months.isEmpty()) tr("$days días", "$days days", "$days dias") else java.time.Month.of(months[0]).getDisplayName(java.time.format.TextStyle.FULL, Lang.now.locale).let { tr("En $it", "In $it", "Em $it") }
+    val how get() = if (months.isEmpty()) tr("Se desbloquea con $days días seguidos", "Unlocks with $days days in a row", "Desbloqueia com $days dias seguidos") else java.time.Month.of(months[0]).getDisplayName(java.time.format.TextStyle.FULL, Lang.now.locale).let { tr("Vuelve en $it", "Back in $it", "Volta em $it") }
 }
 
 val HATS = listOf(
-    Accessory("bow", "moñito", 7, Sprite(".KK.....KK.", "KPPK...KPPK", "KPPPKKKPPPK", "KPPPKRKPPPK", "KPPPKKKPPPK", "KPPK...KPPK", ".KK.....KK.")),
-    Accessory("wizard", "sombrero mágico", 30, Sprite("......K......", ".....KVK.....", ".....KVVK....", "....KVVVK....", "....KVYVK....", "...KVVVVVK...", "...KVVVYVK...", "..KYYYYYYYK..", "KKKVVVVVVVKKK", "KVVVVVVVVVVVK", ".KKKKKKKKKKK.")),
-    Accessory("crown", "corona", 100, Sprite("K....K....K", "KK..KYK..KK", "KYK.KYK.KYK", "KYYKYYYKYYK", "KYYYYRYYYYK", "KYYYYYYYYYK", ".KKKKKKKKK.")),
-    Accessory("halo", "aureola", 365, Sprite("..YYYYYYY..", ".YLLLLLLLY.", "YL.......LY", ".YLLLLLLLY.", "..YYYYYYY..", "...........", "...........")),
-    Accessory("santa", "gorrito navideño", 0, Sprite(".....KKKKK....", "...KKRRRRRK...", "..KRPRRRRRRK..", "..KRPRRRRKRRK.", ".KRPRRRRRRKKwK", ".KRRRRRRRRRKKK", "KKKKKKKKKKKKK.", "KwwwwwwwwwwwK.", "KwwwwwwwwwwwK.", ".KKKKKKKKKKK.."), listOf(12, 1)),
-    Accessory("hearts", "diadema de amor", 0, Sprite("RR.RR...RR.RR", "RPRRR...RPRRR", ".RRR.....RRR.", "..R.......R..", "..K.......K..", "...KKKKKKK..."), listOf(2)),
-    Accessory("pumpkin", "calabaza", 0, Sprite("....KGGK...", "....KGK....", "..KKKKKKK..", ".KNNNKNNNK.", "KNNKNNNKNNK", "KNNNNNNNNNK", "KNKNKNKNKNK", ".KNNKNKNNK.", "..KKKKKKK.."), listOf(10)),
+    Accessory("bow", Say("moñito", "bow", "laço"), 7, Sprite(".KK.....KK.", "KPPK...KPPK", "KPPPKKKPPPK", "KPPPKRKPPPK", "KPPPKKKPPPK", "KPPK...KPPK", ".KK.....KK.")),
+    Accessory("wizard", Say("sombrero mágico", "wizard hat", "chapéu mágico"), 30, Sprite("......K......", ".....KVK.....", ".....KVVK....", "....KVVVK....", "....KVYVK....", "...KVVVVVK...", "...KVVVYVK...", "..KYYYYYYYK..", "KKKVVVVVVVKKK", "KVVVVVVVVVVVK", ".KKKKKKKKKKK.")),
+    Accessory("crown", Say("corona", "crown", "coroa"), 100, Sprite("K....K....K", "KK..KYK..KK", "KYK.KYK.KYK", "KYYKYYYKYYK", "KYYYYRYYYYK", "KYYYYYYYYYK", ".KKKKKKKKK.")),
+    Accessory("halo", Say("aureola", "halo", "auréola"), 365, Sprite("..YYYYYYY..", ".YLLLLLLLY.", "YL.......LY", ".YLLLLLLLY.", "..YYYYYYY..", "...........", "...........")),
+    Accessory("santa", Say("gorrito navideño", "Santa hat", "gorro de Natal"), 0, Sprite(".....KKKKK....", "...KKRRRRRK...", "..KRPRRRRRRK..", "..KRPRRRRKRRK.", ".KRPRRRRRRKKwK", ".KRRRRRRRRRKKK", "KKKKKKKKKKKKK.", "KwwwwwwwwwwwK.", "KwwwwwwwwwwwK.", ".KKKKKKKKKKK.."), listOf(12, 1)),
+    Accessory("hearts", Say("diadema de amor", "heart headband", "tiara de amor"), 0, Sprite("RR.RR...RR.RR", "RPRRR...RPRRR", ".RRR.....RRR.", "..R.......R..", "..K.......K..", "...KKKKKKK..."), listOf(2)),
+    Accessory("pumpkin", Say("calabaza", "pumpkin", "abóbora"), 0, Sprite("....KGGK...", "....KGK....", "..KKKKKKK..", ".KNNNKNNNK.", "KNNKNNNKNNK", "KNNNNNNNNNK", "KNKNKNKNKNK", ".KNNKNKNNK.", "..KKKKKKK.."), listOf(10)),
 )
 val PROPS = listOf(
-    Accessory("plant", "macetita", 14, Sprite("..G...G...", ".GGG.GGG..", "..GGGGG...", "...GG.GG..", "..KKKKKKK.", "..KOOOOOK.", "...KOOOK..", "...KOOOK..", "...KKKKK..")),
-    Accessory("yarn", "ovillo", 60, Sprite("..KKKKK...", ".KRPPRRK..", "KRPRRPRRK.", "KPRRPRRPK.", "KRRPRRPRK.", "KRPRRPRRK.", ".KRRPRRKKK", "..KKKKK..K")),
-    Accessory("trophy", "trofeo", 365, Sprite("KKKKKKKKK", "KYKYLYKYK", "KYKYLYKYK", ".KKYLYKK.", "...KYK...", "...KYK...", "..KYYYK..", "..KKKKK..")),
+    Accessory("plant", Say("macetita", "potted plant", "vasinho"), 14, Sprite("..G...G...", ".GGG.GGG..", "..GGGGG...", "...GG.GG..", "..KKKKKKK.", "..KOOOOOK.", "...KOOOK..", "...KOOOK..", "...KKKKK..")),
+    Accessory("yarn", Say("ovillo", "yarn ball", "novelo"), 60, Sprite("..KKKKK...", ".KRPPRRK..", "KRPRRPRRK.", "KPRRPRRPK.", "KRRPRRPRK.", "KRPRRPRRK.", ".KRRPRRKKK", "..KKKKK..K")),
+    Accessory("trophy", Say("trofeo", "trophy", "troféu"), 365, Sprite("KKKKKKKKK", "KYKYLYKYK", "KYKYLYKYK", ".KKYLYKK.", "...KYK...", "...KYK...", "..KYYYK..", "..KKKKK..")),
 )
 
 /** Iconos de los premios. */
@@ -190,8 +193,83 @@ object PrizeIcons {
         ".KKK............",
     )
 
+    val pizza = Sprite(
+        "................",
+        "..KKKKKKKKKKKK..",
+        ".KOOOOOOOOOOOOK.",
+        ".KKKKKKKKKKKKKK.",
+        "..KYYYRRYYYYYK..",
+        "..KYYRRRRYYYYK..",
+        "...KYRRRRYYYK...",
+        "...KYYRRYYRYK...",
+        "....KYYYYRRK....",
+        "....KYYYYRRK....",
+        ".....KYYYYK.....",
+        ".....KRRYYK.....",
+        "......KRYK......",
+        "......KYYK......",
+        ".......KK.......",
+        "................",
+    )
+    val game = Sprite(
+        "................",
+        "................",
+        "................",
+        "...KKKKKKKKKK...",
+        "..KVVVVVVVVVVK..",
+        ".KVVKVVVVVVRVVK.",
+        ".KVKKKVVVVRRRVK.",
+        "KVVVKVVVVVVRVVVK",
+        "KVVVVVLVVLVVVVVK",
+        "KVVVVVVVVVVVVVVK",
+        "KVVVKKKKKKKKVVVK",
+        "KVVK........KVVK",
+        ".KK..........KK.",
+        "................",
+        "................",
+        "................",
+    )
+    val book = Sprite(
+        "................",
+        "..KKKKKKKKKKK...",
+        ".KRRRRRRRRRRRK..",
+        ".KRRRRRRRRRRRK..",
+        ".KRRYYYYYYYRRK..",
+        ".KRRYLLLLLYRRK..",
+        ".KRRYYYYYYYRRK..",
+        ".KRRRRRRRRRRRK..",
+        ".KRRRRRRRRRRRK..",
+        ".KRRRRRRRRRRRK..",
+        ".KRRRRRRRRRRRK..",
+        ".KKKKKKKKKKKKK..",
+        ".KwwwwwwwwwwwK..",
+        ".KoooooooooooK..",
+        "..KKKKKKKKKKK...",
+        "................",
+    )
+    val heart = Sprite(
+        "................",
+        "................",
+        "..KKKK....KKKK..",
+        ".KRRRRK..KRRRRK.",
+        "KRPPRRRKKRRRRRRK",
+        "KRPwRRRRRRRRRRRK",
+        "KRPRRRRRRRRRRRRK",
+        "KRRRRRRRRRRRRRRK",
+        ".KRRRRRRRRRRRRK.",
+        "..KRRRRRRRRRRK..",
+        "...KRRRRRRRRK...",
+        "....KRRRRRRK....",
+        ".....KRRRRK.....",
+        "......KRRK......",
+        ".......KK.......",
+        "................",
+    )
+
     private val byName = mapOf(COFFEE to coffee, "postre" to cake, "helado" to iceCream, "salida a almorzar" to ramen, "ida al cine" to popcorn, "masaje" to lotus)
-    fun of(prize: String) = byName[prize] ?: gift
+    /** Dibujos para los premios propios. Las claves se guardan: no cambiarlas. */
+    val all = linkedMapOf("gift" to gift, "heart" to heart, "coffee" to coffee, "cake" to cake, "iceCream" to iceCream, "pizza" to pizza, "ramen" to ramen, "popcorn" to popcorn, "game" to game, "book" to book, "lotus" to lotus)
+    fun of(prize: String, own: List<Prize> = emptyList()) = byName[prize] ?: own.firstOrNull { it.name == prize }?.let { all[it.icon] } ?: gift
 }
 
 object Pixel {

@@ -14,10 +14,11 @@ class Art(private val t: Colors, density: Float) {
     private fun draw(w: Float, h: Float, block: Canvas.() -> Unit): Bitmap =
         Bitmap.createBitmap((w * scale).toInt(), (h * scale).toInt(), Bitmap.Config.ARGB_8888).also { Canvas(it).apply { scale(scale, scale); block() } }
 
-    /** Siete casillas hacia el café y la taza. */
-    fun boxes(filled: Int, available: Int): Bitmap = draw(324f, 40f) {
-        repeat(DAYS_PER_CAFE) { i ->
-            save(); translate(i * 40f + 20f, 20f); rotate(-24f)
+    /** Una casilla por día hacia el premio, y su dibujo al final. */
+    fun boxes(filled: Int, available: Int, days: Int, coffee: Boolean): Bitmap = draw(324f, 40f) {
+        val step = minOf(40f, 280f / days); val left = 280f - step * days
+        repeat(days) { i ->
+            save(); translate(left + i * step + step / 2, 20f); scale(step / 40f, step / 40f); rotate(-24f)
             val r = RectF(-17f, -9f, 17f, 9f)
             if (i < filled) {
                 clipPath(Path().apply { addRoundRect(r, 9f, 9f, Path.Direction.CW) })
@@ -29,7 +30,8 @@ class Art(private val t: Colors, density: Float) {
             restore()
         }
         drawCircle(302f, 20f, 18f, fill(if (available > 0) CREAM else t.slot))
-        Pixel.draw(this, Icons.cup, 302f - 9f, 20f - 9f, 2f, if (available > 0) INK else t.text)
+        val end = if (coffee) Icons.cup else Icons.gift
+        Pixel.draw(this, end, 302f - end.w, 20f - end.h, 2f, if (available > 0) INK else t.text)
     }
 
     /** Barra con un segmento por toma. */

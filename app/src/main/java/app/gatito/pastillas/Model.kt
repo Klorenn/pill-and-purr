@@ -6,7 +6,9 @@ import java.time.LocalTime
 
 /** El día de tomas cambia a las 4:00 a. m., para que una toma nocturna marcada después de medianoche cuente bien. */
 const val DAY_START_HOUR = 4
+/** Días seguidos que pide cada premio, si no se cambia. */
 const val DAYS_PER_CAFE = 7
+val PRIZE_DAYS = listOf(3, 5, 7, 10, 14)
 val MILESTONES = listOf(7, 14, 30, 60, 100, 365)
 
 enum class Status { PENDING, TAKEN, SKIPPED }
@@ -57,19 +59,31 @@ data class Dose(
 
 data class Redemption(val id: Int, val at: LocalDateTime, val prize: String = COFFEE)
 
+/** Los premios incluidos se guardan con este nombre; en pantalla se muestran con prizeLabel. */
 const val COFFEE = "cafecito"
 val PRIZES = listOf(COFFEE, "postre", "helado", "salida a almorzar", "ida al cine", "masaje")
+
+/** Un premio inventado por la persona. `icon` es una clave de PrizeIcons.all. */
+data class Prize(val name: String, val icon: String = "gift")
+/** Premios propios sin la compra única. */
+const val FREE_PRIZES = 1
 
 /** Aspecto de la foto para compartir. Lo que está en null sigue a la app. */
 data class CardStyle(
     val pet: Pet? = null, val pose: Mood = Mood.HAPPY, val palette: Palette? = null, val light: Boolean? = null, val square: Boolean = false,
-    val title: String = "¡Día completo!", val streak: Boolean = true, val progress: Boolean = true, val date: Boolean = true, val name: Boolean = false, val accessories: Boolean = true,
-)
+    val title: String = DAY_DONE, val streak: Boolean = true, val progress: Boolean = true, val date: Boolean = true, val name: Boolean = false, val accessories: Boolean = true,
+) {
+    /** El título de fábrica se traduce; uno escrito por la persona queda igual. */
+    val shownTitle get() = if (title == DAY_DONE) tr(DAY_DONE, "All done today!", "Dia completo!") else title
+}
+private const val DAY_DONE = "¡Día completo!"
 
 data class Prefs(
     val pet: Pet = Pet.PADME,
     val name: String = "",
     val mode: Mode = Mode.AUTO,
+    /** null sigue el idioma del teléfono. */
+    val lang: Lang? = null,
     val palette: Palette = Palette.AZUL,
     val animations: Boolean = true,
     val privacy: Boolean = false,
@@ -85,8 +99,13 @@ data class Prefs(
     val phone: String = "",
     /** Último premio elegido; solo cuenta si `pickPrize` está activo. */
     val prize: String = COFFEE,
-    /** Elegir el premio en cada canje; si no, siempre es café. */
+    /** Elegir el premio en cada canje; si no, siempre es `fixed`. */
     val pickPrize: Boolean = false,
+    val fixed: String = COFFEE,
+    val prizes: List<Prize> = emptyList(),
+    val prizeDays: Int = DAYS_PER_CAFE,
+    /** Desde cuándo cuenta `prizeDays`; lo ganado antes está en `bonusCafes`. */
+    val prizeFrom: LocalDate? = null,
     val cats: List<CatLook> = emptyList(),
     /** Cuál de `cats` se usa cuando `pet` es MIO. */
     val mine: Int = 0,
@@ -116,7 +135,17 @@ data class Prefs(
     fun phrase(seed: Int): String? = if (privacy || !catMessages || phrases.isEmpty()) null else phrases[Math.floorMod(seed, phrases.size)]
 
     /** Cómo se nombra el siguiente premio antes de canjearlo. */
-    val reward get() = if (pickPrize) "premio" else COFFEE
+    val reward get() = if (pickPrize) tr("premio", "reward", "prêmio") else prizeLabel(fixed)
+
+    /** Guarda un premio propio. Al renombrar el que está en uso, sigue en uso. */
+    fun putPrize(index: Int, x: Prize): Prefs {
+        val old = prizes.getOrNull(index) ?: return copy(prizes = prizes + x, fixed = if (pickPrize) fixed else x.name)
+        return copy(prizes = prizes.toMutableList().also { it[index] = x }, fixed = if (fixed == old.name) x.name else fixed, prize = if (prize == old.name) x.name else prize)
+    }
+    fun dropPrize(index: Int): Prefs {
+        val old = prizes.getOrNull(index) ?: return this
+        return copy(prizes = prizes - old, fixed = if (fixed == old.name) COFFEE else fixed, prize = if (prize == old.name) COFFEE else prize)
+    }
 }
 
 data class Plan(
@@ -131,6 +160,9 @@ data class Plan(
     val start: LocalDate = LocalDate.of(2000, 1, 1),
     val goalDays: Int = 90,
     val prefs: Prefs = Prefs(),
+    val feels: Map<LocalDate, Feel> = emptyMap(),
+    /** En orden de fecha. */
+    val visits: List<Visit> = emptyList(),
 ) {
     val activeMeds get() = meds.filter { !it.archived }
 }

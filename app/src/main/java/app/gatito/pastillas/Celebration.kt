@@ -20,14 +20,14 @@ class Celebration(private val a: Activity, private val ui: Ui, private val p: Pl
         val t = ui.t
         val dialog = Dialog(a, android.R.style.Theme_DeviceDefault_NoActionBar)
         val (hat, prop) = Cat.worn(p, p.streaks(Store.today()).best)
-        val won = days?.let { n -> (HATS + PROPS).filter { it.days == n }.map { it.label } + Palette.entries.filter { it.days == n }.map { "paleta ${it.label}" } }.orEmpty()
+        val won = days?.let { n -> (HATS + PROPS).filter { it.days == n }.map { it.label } + Palette.entries.filter { it.days == n }.map { tr("paleta ${it.label}", "${it.label} palette", "paleta ${it.label}") } }.orEmpty()
         val box = ui.column(28).apply {
             gravity = Gravity.CENTER
             addView(CatView(a, p.prefs.pet, if (cafe) Mood.COFFEE else Mood.HAPPY, hat, prop, p.prefs.animations), ui.lp(h = 260))
-            addView(ui.text(if (days != null) "¡$days días seguidos!" else "¡Ganaste un ${p.prefs.reward}!", 30f, t.title, true, true), ui.lp(top = 16))
-            if (days != null && cafe) addView(ui.text("Y ganaste un ${p.prefs.reward} ${if (p.prefs.pickPrize) "🎁" else "☕"}", 17f, center = true), ui.lp(top = 6))
-            if (won.isNotEmpty()) addView(ui.text("Desbloqueaste: ${won.joinToString(", ")}", 16f, center = true), ui.lp(top = 6))
-            addView(ui.button("¡miau!") { dialog.dismiss() }, ui.lp(top = 26))
+            addView(ui.text(if (days != null) tr("¡$days días seguidos!", "$days days in a row!", "$days dias seguidos!") else tr("¡Te ganaste un premio!", "You earned a reward!", "Você ganhou um prêmio!"), 30f, t.title, true, true), ui.lp(top = 16))
+            if (cafe) addView(ui.text(if (p.prefs.pickPrize) tr("Elige tu premio en Recompensas 🎁", "Choose your reward in Rewards 🎁", "Escolha seu prêmio em Recompensas 🎁") else tr("Te espera ${p.prefs.reward} ${if (p.prefs.fixed == COFFEE) "☕" else "🎁"}", "Waiting for you: ${p.prefs.reward} ${if (p.prefs.fixed == COFFEE) "☕" else "🎁"}", "Esperando por você: ${p.prefs.reward} ${if (p.prefs.fixed == COFFEE) "☕" else "🎁"}"), 17f, center = true), ui.lp(top = 6))
+            if (won.isNotEmpty()) addView(ui.text(tr("Desbloqueaste: ${won.joinToString(", ")}", "You unlocked: ${won.joinToString(", ")}", "Você desbloqueou: ${won.joinToString(", ")}"), 16f, center = true), ui.lp(top = 6))
+            addView(ui.button(tr("¡miau!", "meow!", "miau!")) { dialog.dismiss() }, ui.lp(top = 26))
         }
         dialog.setContentView(FrameLayout(a).apply {
             setBackgroundColor(t.bg)

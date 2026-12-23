@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_large">Pill &amp; Purr grande</string>
+    <string name="widget_medium">Pill &amp; Purr mediano</string>
+    <string name="widget_small">Pill &amp; Purr chico</string>
+    <string name="widget_description">Marca tus tomas con tu gato</string>
+</resources>

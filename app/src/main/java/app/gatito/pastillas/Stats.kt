@@ -21,16 +21,23 @@ fun Plan.streaks(today: LocalDate): Streaks {
     return Streaks(run, all.maxOrNull() ?: 0, all.sum(), all)
 }
 
-/** Había racha y se cortó: toca empezar de nuevo las 7 casillas. */
+/** Había racha y se cortó: toca empezar de nuevo las casillas. */
 fun Plan.streakLost(today: LocalDate) = streaks(today).let { it.current == 0 && it.best > 0 }
 
-/** Un café por cada 7 días seguidos. Perder la racha no quita los ya ganados. */
-fun Plan.cafesEarned(today: LocalDate) = bonusCafes + streaks(today).runs.sumOf { it / DAYS_PER_CAFE }
+/** Rachas que cuentan para el premio: solo desde el último cambio de regla. */
+private fun Plan.prizeStreaks(today: LocalDate) = (prefs.prizeFrom?.let { f -> copy(days = days.filterKeys { it >= f }) } ?: this).streaks(today)
+
+/** Un premio por cada `prizeDays` días seguidos. Perder la racha no quita los ya ganados. */
+fun Plan.cafesEarned(today: LocalDate) = bonusCafes + prizeStreaks(today).runs.sumOf { it / prefs.prizeDays }
+
+/** Cambia cuántos días pide el premio. Lo ganado se conserva y las casillas empiezan de cero. */
+fun Plan.setPrizeDays(today: LocalDate, n: Int): Plan = if (n == prefs.prizeDays) this else
+    copy(bonusCafes = cafesEarned(today), prefs = prefs.copy(prizeDays = n, prizeFrom = if (isComplete(today)) today.plusDays(1) else today))
 fun Plan.cafes(today: LocalDate) = maxOf(0, cafesEarned(today) - redemptions.size)
 
-/** Casillas llenas hacia el siguiente café; se ven las 7 el mismo día en que se gana. */
-fun Plan.cafeBoxes(today: LocalDate): Int = streaks(today).current.let { c ->
-    if (c > 0 && c % DAYS_PER_CAFE == 0 && isComplete(today)) DAYS_PER_CAFE else c % DAYS_PER_CAFE
+/** Casillas llenas hacia el siguiente premio; se ven todas el mismo día en que se gana. */
+fun Plan.cafeBoxes(today: LocalDate): Int = prizeStreaks(today).current.let { c ->
+    if (c > 0 && c % prefs.prizeDays == 0 && isComplete(today)) prefs.prizeDays else c % prefs.prizeDays
 }
 
 /** `seen` es cuántos canjes había al mostrar el botón: un doble toque no gasta dos cafés. */
@@ -79,8 +86,8 @@ fun Plan.forgotten(from: LocalDate, to: LocalDate, today: LocalDate): List<Forgo
 
 /** Por qué está enojado el gato hoy; null si no lo está. Una omitida lo enoja hasta que se corrija o cambie el día. */
 fun Plan.complaint(today: LocalDate, now: LocalDateTime = LocalDateTime.now()): String? = when {
-    overdue(today, now).isNotEmpty() -> "¿Y tu toma?"
-    doses(today).any { it.status == Status.SKIPPED } -> "Te saltaste una toma"
+    overdue(today, now).isNotEmpty() -> tr("¿Y tu toma?", "What about your dose?", "E a sua dose?")
+    doses(today).any { it.status == Status.SKIPPED } -> tr("Te saltaste una toma", "You skipped a dose", "Você pulou uma dose")
     else -> null
 }
 

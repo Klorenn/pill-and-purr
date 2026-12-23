@@ -1,8 +1,10 @@
 package app.gatito.pastillas
 
 /** Los cuatro gatos, y `MIO` para el que crea la persona. `file` es el prefijo de sus dibujos. */
-enum class Pet(val label: String, val file: String, val look: String) {
-    TIGER("Tiger", "tiger", "naranjo"), PADME("Padme", "gato", "smokin"), JAZZ("Jazz", "jazz", "negro"), LUKE("Luke", "luke", "smokin"), MIO("Mi gato", "", "a tu gusto")
+enum class Pet(val label: String, val file: String, private val look3: Say) {
+    TIGER("Tiger", "tiger", Say("naranjo", "orange", "laranja")), PADME("Padme", "gato", Say("smokin", "tuxedo", "smoking")), JAZZ("Jazz", "jazz", Say("negro", "black", "preto")),
+    LUKE("Luke", "luke", Say("smokin", "tuxedo", "smoking")), MIO("Mi gato", "", Say("a tu gusto", "your way", "do seu jeito"));
+    val look get() = look3.now
 }
 val PETS = Pet.entries - Pet.MIO
 

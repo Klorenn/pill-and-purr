@@ -38,23 +38,23 @@ object Share {
         return launch(a, WHATSAPP.map { Intent(Intent.ACTION_VIEW, uri).setPackage(it) } + other)
     }
 
-    /** Con «siempre café» canjea directo; si no, primero pregunta qué premio. `done` se llama siempre al terminar. */
+    /** Con premio fijo canjea directo; si no, primero pregunta qué premio. `done` se llama siempre al terminar. */
     fun redeem(a: Activity, seen: Int, done: () -> Unit = {}, failed: () -> Unit) {
         fun send(prize: String) { try { claim(a, seen, prize) } catch (_: Exception) { failed() } }
         val p = Store.load(a)
-        if (!p.prefs.pickPrize || p.cafes(Store.today()) == 0) { send(COFFEE); done(); return }
+        if (!p.prefs.pickPrize || p.cafes(Store.today()) == 0) { send(p.prefs.fixed); done(); return }
         val ui = Ui(a, Store.colors(a, p), p.prefs.pet)
-        val list = (PRIZES + p.prefs.prize).distinct()
+        val list = (PRIZES + p.prefs.prizes.map { it.name } + p.prefs.prize).distinct()
         var other = false
         lateinit var dialog: AlertDialog
-        val cards = list.map { x -> ui.tile(PrizeIcons.of(x), x) { send(x); dialog.dismiss() } } + ui.tile(PrizeIcons.pencil, "Otro…") {
+        val cards = list.map { x -> ui.tile(PrizeIcons.of(x, p.prefs.prizes), prizeLabel(x)) { send(x); dialog.dismiss() } } + ui.tile(PrizeIcons.pencil, tr("Otro…", "Other…", "Outro…")) {
             other = true; dialog.dismiss()
-            ui.ask("¿Qué premio quieres?", "", "Escribe tu premio", InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES, { if (it.isBlank()) "Escribe un premio" else null }) { send(it.take(40)) }
+            ui.ask(tr("¿Qué premio quieres?", "What reward do you want?", "Que prêmio você quer?"), "", tr("Escribe tu premio", "Type your reward", "Escreva seu prêmio"), InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES, { if (it.isBlank()) tr("Escribe un premio", "Type a reward", "Escreva um prêmio") else null }) { send(it.take(40)) }
                 .setOnDismissListener { done() }
         }
         val box = ui.column(16).apply {
-            addView(ui.text("¡Elige tu premio!", 22f, ui.t.title, true, true), ui.lp()); addView(ui.text("Te lo ganaste con 7 días seguidos.", 14f, center = true), ui.lp(top = 2)); addView(ui.tiles(cards), ui.lp(top = 12))
-            addView(ui.button("ahora no", false) { dialog.dismiss() }, ui.lp(top = 12))
+            addView(ui.text(tr("¡Elige tu premio!", "Choose your reward!", "Escolha seu prêmio!"), 22f, ui.t.title, true, true), ui.lp()); addView(ui.text(tr("Te lo ganaste con ${p.prefs.prizeDays} días seguidos.", "You earned it with ${p.prefs.prizeDays} days in a row.", "Você ganhou com ${p.prefs.prizeDays} dias seguidos."), 14f, center = true), ui.lp(top = 2)); addView(ui.tiles(cards), ui.lp(top = 12))
+            addView(ui.button(tr("ahora no", "not now", "agora não"), false) { dialog.dismiss() }, ui.lp(top = 12))
         }
         dialog = AlertDialog.Builder(a, ui.dialogTheme).setView(ScrollView(a).apply { addView(box) }).setOnDismissListener { if (!other) done() }.create()
         dialog.show(); dialog.window?.setBackgroundDrawable(ui.box(ui.t.card))
@@ -65,16 +65,16 @@ object Share {
         val p = Store.load(a)
         val fresh = seen == p.redemptions.size
         if (fresh && p.cafes(Store.today()) == 0) return
-        if (text(a, p.prefs.phone, prizeMessage(prize)) && fresh) {
+        if (text(a, p.prefs.phone, prizeMessage(prize, p.prefs.prizeDays)) && fresh) {
             Store.update(a) { x -> x.redeem(Store.today(), seen, LocalDateTime.now().withNano(0), prize).let { if (x.prefs.pickPrize) it.copy(prefs = it.prefs.copy(prize = prize)) else it } }
             Store.changed(a)
         }
     }
 
     /** Pide ayuda para recordar, sin decir qué toma es. */
-    fun help(a: Activity) { text(a, Store.load(a).prefs.phone, "Se me está pasando mi toma de hoy. ¿Me la recuerdas? 🐱") }
+    fun help(a: Activity) { text(a, Store.load(a).prefs.phone, tr("Se me está pasando mi toma de hoy. ¿Me la recuerdas? 🐱", "I'm running late with today's dose. Can you remind me? 🐱", "Estou me esquecendo da dose de hoje. Pode me lembrar? 🐱")) }
 
-    fun resend(a: Activity) { val p = Store.load(a); text(a, p.prefs.phone, prizeMessage(p.redemptions.last().prize)) }
+    fun resend(a: Activity) { val p = Store.load(a); text(a, p.prefs.phone, prizeMessage(p.redemptions.last().prize, p.prefs.prizeDays)) }
 
     fun day(a: Activity, message: String) {
         val p = Store.load(a); val today = Store.today()
@@ -106,15 +106,15 @@ object Share {
             var top = 100f
             val line = listOf(if (st.name) p.prefs.name else "", if (st.date) today.format(LONG_DATE) else "").filter { it.isNotBlank() }.joinToString(" · ")
             if (line.isNotEmpty()) { top += 55f; write(line, top, 40f, t.text, false) }
-            if (st.title.isNotBlank()) { top += 100f; write(st.title, top, 92f, t.title, true) }
+            if (st.shownTitle.isNotBlank()) { top += 100f; write(st.shownTitle, top, 92f, t.title, true) }
             var end = h - 110f
             write("Pill & Purr", end, 36f, t.text, true); end -= 70f
             if (st.progress) {
                 val doses = p.doses(today); val taken = doses.count { it.status == Status.TAKEN }
                 if (doses.isNotEmpty()) drawBitmap(Art(t, 3f).progress(doses), null, android.graphics.RectF(200f, end - 22f, 880f, end), null)
-                write("$taken de ${doses.size} tomas de hoy", end - 50f, 40f, t.text, false); end -= 115f
+                write(tr("$taken de ${doses.size} tomas de hoy", "$taken of ${doses.size} doses today", "$taken de ${doses.size} doses de hoje"), end - 50f, 40f, t.text, false); end -= 115f
             }
-            if (st.streak) { write("${plural(s.current, "día", "días")} de racha", end, 72f, t.title, true); end -= 80f }
+            if (st.streak) { write(tr("${plural(s.current, "día", "días")} de racha", "${s.current}-day streak", "${plural(s.current, "dia", "dias")} seguidos"), end, 72f, t.title, true); end -= 80f }
             val (hat, prop) = if (st.accessories) Cat.worn(p, s.best) else null to null
             val pose = if (st.pose == Mood.HAPPY) 2 else Cat.still(st.pose)
             val cat = Cat.frame(c, st.pet ?: p.prefs.pet, st.pose, pose, hat, prop, 500)
@@ -130,7 +130,7 @@ object Share {
 class ShareActivity : Activity() {
     override fun onCreate(b: Bundle?) {
         super.onCreate(b)
-        fun failed() = Toast.makeText(this, "No se pudo compartir. Abre Pill & Purr.", Toast.LENGTH_LONG).show()
+        fun failed() = Toast.makeText(this, tr("No se pudo compartir. Abre Pill & Purr.", "Couldn't share. Open Pill & Purr.", "Não foi possível compartilhar. Abra o Pill & Purr."), Toast.LENGTH_LONG).show()
         try { Share.redeem(this, intent.getIntExtra("seen", -1), ::finish) { failed() } } catch (_: Exception) { failed(); finish() }
     }
 

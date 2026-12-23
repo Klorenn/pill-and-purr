@@ -92,10 +92,10 @@ private fun angryAt(day: LocalDate, d: Dose) = momentOf(day, d.time).plusMinutes
 /** Tomas de hoy sin registrar y con más de una hora de atraso. */
 fun Plan.overdue(day: LocalDate, now: LocalDateTime): List<Dose> = pending(day).filter { angryAt(day, it) <= now }
 
-/** Próximo momento en que hay que avisar o cambiar la cara del gato. */
+/** Próximo momento en que hay que avisar (de una toma o una cita) o cambiar la cara del gato. */
 fun Plan.nextWake(now: LocalDateTime): LocalDateTime {
     val day = dayOf(now)
-    return (events(day).map { it.at } + pending(day).map { angryAt(day, it) }.filter { it < dayStart(day.plusDays(1)) }).filter { it > now }.minOrNull() ?: dayStart(day.plusDays(1))
+    return (events(day).map { it.at } + pending(day).map { angryAt(day, it) }.filter { it < dayStart(day.plusDays(1)) } + visitEvents().map { it.first }).filter { it > now }.minOrNull() ?: dayStart(day.plusDays(1))
 }
 
 /** Días desde el inicio. Al llegar a la meta empieza otra ronda; los recordatorios nunca se apagan solos. */
