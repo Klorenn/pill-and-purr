@@ -44,7 +44,7 @@ class CardActivity : Activity() {
         fun section(x: String) = box.addView(text(x, 14f), lp(top = 16))
         fun put(v: View, top: Int = 6) = box.addView(v, lp(top = top))
 
-        section("Gato"); put(choice(Pet.entries.map { it.label to it }, pet) { set { copy(pet = it) } })
+        section("Gato"); put(choice(PETS.map { it.label to it } + listOfNotNull(plan.prefs.custom?.let { it.name to Pet.MIO }), pet) { set { copy(pet = it) } })
         section("Pose"); put(choice(POSES.filter { it.second != Mood.RESTING || pet != Pet.PADME }, s.pose) { set { copy(pose = it) } })
         section("Fondo")
         val light = s.light ?: t.light; val now = s.palette ?: plan.prefs.palette

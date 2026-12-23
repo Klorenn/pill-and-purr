@@ -71,6 +71,9 @@ object Share {
         }
     }
 
+    /** Pide ayuda para recordar, sin decir qué toma es. */
+    fun help(a: Activity) { text(a, Store.load(a).prefs.phone, "Se me está pasando mi toma de hoy. ¿Me la recuerdas? 🐱") }
+
     fun resend(a: Activity) { val p = Store.load(a); text(a, p.prefs.phone, prizeMessage(p.redemptions.last().prize)) }
 
     fun day(a: Activity, message: String) {

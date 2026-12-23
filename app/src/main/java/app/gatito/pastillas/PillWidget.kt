@@ -93,9 +93,10 @@ private class WidgetRenderer(private val c: Context, private val p: Plan, privat
             cafes > 0 -> "Tienes ${plural(cafes, p.prefs.reward, "premios")} por canjear"
             low.isNotEmpty() -> if (hidden || low.size > 1) "Queda poco inventario" else "${if (low[0].stock == 1) "Queda" else "Quedan"} ${low[0].stock} de ${low[0].name}"
             p.streakLost(today) -> "Se cortó la racha: 0 de 7"
-            else -> "Racha: ${plural(streak.current, "día", "días")}"
+            // La frase propia sale mientras falta alguna toma; al completar vuelve la racha.
+            else -> p.prefs.phrase(today.dayOfYear)?.takeIf { !complete && doses.isNotEmpty() } ?: "Racha: ${plural(streak.current, "día", "días")}"
         }, t.text)
-        if (size == Size.LARGE) label(R.id.header, listOf(if (p.prefs.name.isBlank()) p.prefs.pet.label else "${p.prefs.name} y ${p.prefs.pet.label}", "día ${p.goalDay(today)} de ${p.goalDays}").filter { it.isNotBlank() }.joinToString(" · "), t.text)
+        if (size == Size.LARGE) label(R.id.header, listOf(if (p.prefs.name.isBlank()) p.prefs.petName else "${p.prefs.name} y ${p.prefs.petName}", "día ${p.goalDay(today)} de ${p.goalDays}").filter { it.isNotBlank() }.joinToString(" · "), t.text)
         show(R.id.progress, doses.isNotEmpty())
         if (doses.isNotEmpty()) {
             v.setImageViewBitmap(R.id.progress, art.progress(doses, if (size == Size.SMALL) 130f else 190f))
@@ -124,11 +125,11 @@ private class WidgetRenderer(private val c: Context, private val p: Plan, privat
         if (!yes) return
         val (hat, prop) = Cat.worn(p, streak.best)
         val pet = p.prefs.pet
-        v.setContentDescription(R.id.cat, pet.label)
+        v.setContentDescription(R.id.cat, p.prefs.petName)
         v.removeAllViews(R.id.cat)
         v.addView(R.id.cat, if (p.prefs.animations) RemoteViews(c.packageName, R.layout.gato_vestido).apply {
             intArrayOf(R.id.f0, R.id.f1, R.id.f2, R.id.f3, R.id.f4, R.id.f5, R.id.f6, R.id.f7).forEachIndexed { k, id ->
-                if (hat == null && prop == null) setImageViewResource(id, Cat.res(c, pet, mood, k)) else setImageViewBitmap(id, Cat.frame(c, pet, mood, k, hat, prop, 250))
+                if (hat == null && prop == null && pet != Pet.MIO) setImageViewResource(id, Cat.res(c, pet, mood, k)) else setImageViewBitmap(id, Cat.frame(c, pet, mood, k, hat, prop, 250))
             }
         } else RemoteViews(c.packageName, R.layout.gato_quieto).apply { setImageViewBitmap(R.id.f0, Cat.frame(c, pet, mood, Cat.still(mood), hat, prop, 300)) })
     }

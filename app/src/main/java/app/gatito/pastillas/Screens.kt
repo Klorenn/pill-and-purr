@@ -3,6 +3,7 @@ package app.gatito.pastillas
 import android.app.AlertDialog
 import android.app.DatePickerDialog
 import android.app.TimePickerDialog
+import android.os.Build
 import android.text.InputType
 import android.view.Gravity
 import android.view.View
@@ -27,26 +28,27 @@ private fun MainActivity.welcome(box: LinearLayout) = ui.run {
     card(box, "1. Elige quién te acompaña") { catPicker(this) }
     card(box, "2. Dime qué tomas y a qué hora") {
         addView(button("agregar mi primera toma") { editMed(null) })
-        addView(text("${plan.prefs.pet.label} te avisará cuando toque.", 13.5f, center = true), lp(top = 8))
+        addView(text("${plan.prefs.petName} te avisará cuando toque.", 13.5f, center = true), lp(top = 8))
     }
     box.addView(button("ya tengo una copia de seguridad", false) { pickBackup() }, lp(top = 12))
 }
 
 fun MainActivity.catPicker(box: LinearLayout) = ui.run {
-    val now = plan.prefs.pet
-    Pet.entries.chunked(2).forEach { pair ->
-        box.addView(row().apply {
-            pair.forEachIndexed { i, x ->
-                val on = x == now
-                addView(tap(column(10).apply {
-                    gravity = Gravity.CENTER; isSelected = on
-                    addView(CatView(a, x, Mood.NEUTRAL, null, null, on && plan.prefs.animations), lp(h = 104))
-                    addView(text(x.label, 16f, if (on) t.onMain else t.title, true, true), lp(top = 6)); addView(text(x.look.cap(), 12.5f, if (on) t.onMain else t.text, center = true), lp())
-                }, if (on) t.main else t.slot, "${x.label}, ${x.look}${if (on) ", elegido" else ""}") { if (!on) prefs { copy(pet = x) } }, lp(0, weight = 1f, start = if (i > 0) 8 else 0))
-            }
-        }, lp(top = if (pair[0] == Pet.TIGER) 0 else 8))
-    }
+    val q = plan.prefs
+    fun card(pet: Pet, name: String, detail: String, on: Boolean, look: CatLook? = null, pick: () -> Unit) = tap(column(10).apply {
+        gravity = Gravity.CENTER; isSelected = on
+        addView(CatView(a, pet, Mood.NEUTRAL, null, null, on && q.animations, look), lp(h = 104))
+        addView(text(name, 16f, if (on) t.onMain else t.title, true, true), lp(top = 6)); addView(text(detail.cap(), 12.5f, if (on) t.onMain else t.text, center = true), lp())
+    }, if (on) t.main else t.slot, "$name, $detail${if (on) ", elegido" else ""}", pick)
+    fun edit(i: Int) = startActivity(android.content.Intent(this@catPicker, CatActivity::class.java).putExtra("index", i))
+    val cards = PETS.map { x -> card(x, x.label, x.look, x == q.pet) { if (x != q.pet) prefs { copy(pet = x) } } } +
+        q.cats.mapIndexed { i, x -> val on = q.pet == Pet.MIO && q.mine == i
+            card(Pet.MIO, x.name, if (on) "toca para editar" else "tu gato", on, x) { if (on) edit(i) else prefs { copy(pet = Pet.MIO, mine = i) } } } +
+        if (q.cats.size < MAX_CATS) listOf(tile(PrizeIcons.pencil, "Crea tu gato", "Pelaje, ojos y nombre") { edit(-1) }) else emptyList()
+    box.addView(tiles(cards), lp())
 }
+
+private val PURRS = listOf("Prrr… prrr…", "¡Más, más!", "Justo ahí, detrás de la oreja", "¡Miau! Te quiero")
 
 private fun MainActivity.today(box: LinearLayout) = ui.run {
     val today = Store.today(); val s = plan.streaks(today); val doses = plan.doses(today)
@@ -54,18 +56,29 @@ private fun MainActivity.today(box: LinearLayout) = ui.run {
     box.addView(text(today.format(DAY_DATE).cap(), 14f))
     box.addView(text(if (plan.prefs.name.isBlank()) "¡Hola!" else "Hola, ${plan.prefs.name}", 28f, t.title, true))
 
+    if (plan.activeMeds.isNotEmpty() && !Reminders.enabled(a)) card(box, "Tus avisos están apagados") {
+        addView(text("Sin permiso, ${plan.prefs.petName} no puede avisarte a la hora.", 14f)); addView(button("activar avisos") { if (Build.VERSION.SDK_INT >= 33 && shouldShowRequestPermissionRationale(android.Manifest.permission.POST_NOTIFICATIONS)) askNotifications() else openSettings(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS) }, lp(top = 10))
+    }
     card(box) {
-        val (hat, prop) = Cat.worn(plan, s.best)
-        addView(CatView(a, plan.prefs.pet, plan.mood(today), hat, prop, plan.prefs.animations).apply { setOnClickListener { go(MainActivity.Tab.SETTINGS) }; contentDescription = "${plan.prefs.pet.label}. Cambiar de gato" }, lp(h = 180))
-        addView(text(plan.prefs.pet.label, 18f, t.title, true, true), lp(top = 6))
-        addView(text(when {
+        val (hat, prop) = Cat.worn(plan, s.best); val says = text("", 14f, center = true); var pats = 0
+        addView(CatView(a, plan.prefs.pet, plan.mood(today), hat, prop, plan.prefs.animations).apply {
+            contentDescription = "${plan.prefs.petName}. Acariciar"
+            setOnClickListener {
+                performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS)
+                // Enojado no se deja: primero la toma.
+                if (plan.mood(today) == Mood.ANGRY) says.text = "Grrr… primero tu toma" else { purr(); says.text = PURRS[pats++ % PURRS.size] }
+            }
+        }, lp(h = 180))
+        addView(text(plan.prefs.petName, 18f, t.title, true, true), lp(top = 6))
+        says.text = when {
             plan.activeMeds.isEmpty() -> "Cuéntame qué tomas y te acompaño"
             complete -> "¡Completaste todo por hoy!"
             plan.complaint(today) != null -> plan.complaint(today)!!
             cafes > 0 -> if (cafes == 1) "Tienes un ${plan.prefs.reward} esperándote" else "Tienes $cafes premios esperándote"
             doses.isEmpty() -> "Hoy no hay tomas programadas"
-            else -> "Aquí te espero, sin prisa"
-        }, 15f, center = true), lp(top = 2))
+            else -> plan.prefs.phrase(today.dayOfYear) ?: "Aquí te espero, sin prisa"
+        }
+        addView(says.apply { textSize = 15f }, lp(top = 2))
         val l = levelFor(s.total)
         addView(row().apply {
             contentDescription = "Nivel ${l.number}, ${l.xp} de ${l.needed} puntos"
@@ -78,6 +91,8 @@ private fun MainActivity.today(box: LinearLayout) = ui.run {
         doses.forEach { addView(doseRow(today, it), lp(top = 8)) }
         if (doses.isNotEmpty() && plan.days.values.none { l -> l.any { it.status == Status.TAKEN } }) addView(text("Toca el cuadro cuando te la tomes. Toca el nombre para más opciones.", 13.5f), lp(top = 8))
         if (complete) addView(button("compartir mi logro") { startActivity(android.content.Intent(this@today, CardActivity::class.java)) }, lp(top = 12))
+        if (plan.overdue(today, java.time.LocalDateTime.now()).isNotEmpty())
+            addView(button("avisarle a ${plan.prefs.contact.ifBlank { "mi pareja" }}") { try { Share.help(this@today) } catch (_: Exception) { problem("No se pudo abrir WhatsApp.") } }, lp(top = 12))
         addView(button("+ agregar medicamento", false) { editMed(null) }, lp(top = 10))
     }
 
@@ -254,12 +269,13 @@ fun MainActivity.rewards(box: LinearLayout) = ui.run {
         fun shelf(title: String, list: List<Accessory>, now: String, pick: (String) -> Unit) {
             addView(text(title, 14f), lp(top = 4))
             addView(chips(*(listOf(chip("ninguno", now.isEmpty()) { pick("") }) + list.map { x ->
-                val open = s.best >= x.days
-                tap(column(8).apply { gravity = Gravity.CENTER; addView(image(Pixel.bitmap(x.sprite, dp(44), t.title)).apply { alpha = if (open) 1f else .35f }, lp(44, 44)); addView(text(if (open) x.label.cap() else "${x.days} días", 12f, if (now == x.id) t.onMain else t.title, center = true), lp(WRAP_CONTENT, top = 4)) },
-                    if (now == x.id) t.main else t.slot, if (open) x.label else "${x.label}, se desbloquea con ${x.days} días seguidos") { if (open) pick(x.id) else toast("Se desbloquea con ${x.days} días seguidos") }
+                val open = x.open(s.best, today)
+                tap(column(8).apply { gravity = Gravity.CENTER; addView(image(Pixel.bitmap(x.sprite, dp(44), t.title)).apply { alpha = if (open) 1f else .35f }, lp(44, 44)); addView(text(if (open) x.label.cap() else x.locked, 12f, if (now == x.id) t.onMain else t.title, center = true), lp(WRAP_CONTENT, top = 4)) },
+                    if (now == x.id) t.main else t.slot, if (open) x.label else "${x.label}. ${x.how}") { if (open) pick(x.id) else toast(x.how) }
             }).toTypedArray()), lp(top = 4))
         }
-        shelf("Sombreros", HATS, hat?.id ?: "") { prefs { copy(hat = it) } }
+        shelf("De temporada", HATS.filter { it.months.isNotEmpty() }.sortedByDescending { it.open(s.best, today) }, hat?.id ?: "") { prefs { copy(hat = it) } }
+        shelf("Sombreros", HATS.filter { it.months.isEmpty() }, hat?.id ?: "") { prefs { copy(hat = it) } }
         shelf("Decoración", PROPS, prop?.id ?: "") { prefs { copy(prop = it) } }
     }
     card(box, "Logros") {
@@ -319,7 +335,7 @@ fun MainActivity.settings(box: LinearLayout) = ui.run {
         put(button("personalizar mi foto") { startActivity(android.content.Intent(this@settings, CardActivity::class.java)) }, 0)
     }
     section("Widget", "tamaño, transparencia y qué muestra") {
-        put(toggle("Mostrar a ${q.pet.label}", q.widgetCat, "El tamaño chico siempre muestra a tu gato") { prefs { copy(widgetCat = it) } }, 0)
+        put(toggle("Mostrar a ${q.petName}", q.widgetCat, "El tamaño chico siempre muestra a tu gato") { prefs { copy(widgetCat = it) } }, 0)
         put(toggle("Mostrar casillas del café", q.widgetCafes, "En el tamaño grande") { prefs { copy(widgetCafes = it) } })
         put(toggle("Ocultar nombres", q.hideNames, "Verás «Toma 1», «Toma 2»…") { prefs { copy(hideNames = it) } })
         put(text("Opacidad del fondo", 14f), 10)
@@ -328,9 +344,27 @@ fun MainActivity.settings(box: LinearLayout) = ui.run {
         put(chips(*listOf("chico" to SmallWidget::class.java, "mediano" to MediumWidget::class.java, "grande" to PillWidget::class.java).map { (s, k) -> chip(s, false) { pinWidget(k) } }.toTypedArray()))
     }
     section("Avisos y privacidad", if (q.privacy) "privacidad activada" else "mensajes y nombres ocultos") {
-        put(toggle("Mensajes de ${q.pet.label}", q.catMessages, "En las notificaciones") { prefs { copy(catMessages = it) } }, 0)
+        put(toggle("Mensajes de ${q.petName}", q.catMessages, "En las notificaciones") { prefs { copy(catMessages = it) } }, 0)
         put(toggle("Modo de privacidad", q.privacy, "Oculta nombres en widget y avisos, y bloquea capturas de la app") { prefs { copy(privacy = it) } })
-        put(setting("Permiso de notificaciones", "Abrir") { startActivity(android.content.Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, packageName)) })
+    }
+    section("Mensajes de ${q.petName}", if (q.phrases.isEmpty()) "escribe frases para tus avisos" else plural(q.phrases.size, "frase tuya", "frases tuyas")) {
+        put(text("${q.petName} las dirá en los avisos, el widget y el inicio. Por ejemplo: «Te amo, tómate la pastilla».", 13f), 0)
+        fun write(i: Int) = ask(if (i < 0) "Nueva frase" else "Editar frase", q.phrases.getOrElse(i) { "" }, "Escribe algo lindo", InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES, { if (i < 0 && it.isBlank()) "Escribe una frase" else if (it.length > 80) "Máximo 80 letras" else null }) { v ->
+            prefs { copy(phrases = if (i < 0) phrases + v else phrases.toMutableList().also { if (v.isBlank()) it.removeAt(i) else it[i] = v }) } }
+        q.phrases.forEachIndexed { i, x -> put(tap(text(x, 15f, t.title).apply { setPadding(dp(12), dp(12), dp(12), dp(12)) }, t.slot, "$x. Editar") { write(i) }) }
+        if (q.phrases.isNotEmpty()) put(text("Toca una para cambiarla; déjala vacía para quitarla.", 12.5f))
+        if (q.phrases.size < MAX_PHRASES) put(button("agregar una frase") { write(-1) }, 10)
+        if (q.phrases.isNotEmpty() && (q.privacy || !q.catMessages)) put(text(if (q.privacy) "Con el modo de privacidad no se muestran." else "Activa «Mensajes de ${q.petName}» en Avisos y privacidad para verlas.", 12.5f))
+    }
+    val checks = Reminders.checks(a)
+    section("¿Llegan mis avisos?", if (checks.all { it.ok }) "todo en orden" else "hay algo por revisar") {
+        checks.forEachIndexed { i, x -> put(tap(row().apply {
+            minimumHeight = dp(48); setPadding(dp(12), dp(8), dp(12), dp(8))
+            addView(column().apply { addView(text(x.title, 15f, t.title)); addView(text(if (x.ok) "Bien" else x.fix, 12.5f)) }, lp(0, weight = 1f))
+            addView(image(Art(t, d).status(if (x.ok) Status.TAKEN else Status.PENDING, dp(26))), lp(26, 26, start = 10))
+        }, t.slot, "${x.title}. ${if (x.ok) "Bien" else x.fix}") { openSettings(x.settings) }, if (i == 0) 0 else 6) }
+        put(button("mandar un aviso de prueba") { Reminders.test(a); toast("Cierra la app: llega en unos 10 segundos") }, 10)
+        put(text("Si no llega, busca Pill & Purr en los ajustes de batería de tu teléfono: déjala sin restricciones y permite que se inicie sola. En Xiaomi, Huawei, Oppo y Samsung suele hacer falta.", 12.5f), 10)
     }
     section("Copia de seguridad", "guardar o restaurar") {
         put(button("guardar copia de seguridad", false) { val raw = Codec.encode(plan); export("pill-and-purr-copia-$today.json", "application/json") { it.write(raw.toByteArray()) } }, 0)

@@ -87,10 +87,34 @@ data class Prefs(
     val prize: String = COFFEE,
     /** Elegir el premio en cada canje; si no, siempre es café. */
     val pickPrize: Boolean = false,
+    val cats: List<CatLook> = emptyList(),
+    /** Cuál de `cats` se usa cuando `pet` es MIO. */
+    val mine: Int = 0,
+    /** Frases propias para la voz del gato. */
+    val phrases: List<String> = emptyList(),
     /** Sugerir en Inicio que ponga el widget. */
     val widgetTip: Boolean = true,
     val card: CardStyle = CardStyle(),
 ) {
+    val custom get() = cats.getOrNull(mine)
+    val petName get() = if (pet == Pet.MIO) custom?.name ?: pet.label else pet.label
+
+    /** Guarda un gato y lo elige. Un índice fuera de la lista agrega uno nuevo. */
+    fun putCat(index: Int, cat: CatLook): Prefs = when {
+        index in cats.indices -> copy(cats = cats.toMutableList().also { it[index] = cat }, mine = index, pet = Pet.MIO)
+        cats.size >= MAX_CATS -> this
+        else -> copy(cats = cats + cat, mine = cats.size, pet = Pet.MIO)
+    }
+    /** Al quitar el gato en uso vuelve Padme; la foto deja de apuntar a un gato que no existe. */
+    fun dropCat(index: Int): Prefs {
+        if (index !in cats.indices) return this
+        val left = cats.filterIndexed { i, _ -> i != index }
+        return copy(cats = left, mine = if (index < mine) mine - 1 else if (index == mine) 0 else mine, pet = if (pet == Pet.MIO && index == mine) Pet.PADME else pet,
+            card = if (card.pet == Pet.MIO && index == mine) card.copy(pet = null) else card)
+    }
+    /** Frase propia del día; con privacidad no se usan, porque podrían nombrar un medicamento. */
+    fun phrase(seed: Int): String? = if (privacy || !catMessages || phrases.isEmpty()) null else phrases[Math.floorMod(seed, phrases.size)]
+
     /** Cómo se nombra el siguiente premio antes de canjearlo. */
     val reward get() = if (pickPrize) "premio" else COFFEE
 }

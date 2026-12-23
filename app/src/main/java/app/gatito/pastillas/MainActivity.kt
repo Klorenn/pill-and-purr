@@ -36,6 +36,8 @@ class MainActivity : Activity() {
     override fun onSaveInstanceState(o: Bundle) { super.onSaveInstanceState(o); o.putInt("tab", tab.ordinal); o.putString("month", "$month"); o.putInt("period", period); o.putString("opened", opened) }
     override fun onResume() { super.onResume(); render(true); celebrate() }
 
+    override fun onRequestPermissionsResult(code: Int, names: Array<out String>, results: IntArray) { super.onRequestPermissionsResult(code, names, results); render(true) }
+
     fun go(t: Tab) { tab = t; render(false) }
 
     fun render(keep: Boolean) {
@@ -101,6 +103,12 @@ class MainActivity : Activity() {
     fun askNotifications() {
         if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1)
     }
+    fun openSettings(action: String) = try {
+        startActivity(Intent(action).apply {
+            putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, packageName)
+            if (action == android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS) data = android.net.Uri.fromParts("package", packageName, null)
+        })
+    } catch (_: Exception) { ui.problem("Ábrelo desde los ajustes de tu teléfono.") }
     fun hasWidget() = getSystemService(android.appwidget.AppWidgetManager::class.java).let { m ->
         listOf(PillWidget::class.java, MediumWidget::class.java, SmallWidget::class.java).any { m.getAppWidgetIds(android.content.ComponentName(this, it)).isNotEmpty() } }
     fun pinWidget(kind: Class<*>) {

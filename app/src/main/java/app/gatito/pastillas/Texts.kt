@@ -5,7 +5,7 @@ import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-private val ES = Locale.forLanguageTag("es")
+internal val ES = Locale.forLanguageTag("es")
 val LONG_DATE: DateTimeFormatter = DateTimeFormatter.ofPattern("d 'de' MMMM 'de' yyyy", ES)
 val DAY_DATE: DateTimeFormatter = DateTimeFormatter.ofPattern("EEEE d 'de' MMMM", ES)
 val MONTH_DATE: DateTimeFormatter = DateTimeFormatter.ofPattern("MMMM yyyy", ES)
@@ -29,6 +29,8 @@ fun Plan.dayMessage(today: LocalDate): String =
     "¡Hoy completé todas mis tomas! Llevo ${plural(streaks(today).current, "día", "días")} de racha 🐱"
 fun prizeMessage(prize: String): String = if (prize == COFFEE) "¡Completé una semana y me gané un cafecito! ☕" else "¡Completé una semana! Mi premio: $prize 🎁"
 
+const val MAX_PHRASES = 10
+
 /** Mensajes del gato: se enoja si hay atraso, pero nunca sugiere tomar de más. */
 private val FIRST = listOf("¡Miau! Ya toca", "Un ratito para ti", "Es hora de tu toma", "Te acompaño con tu toma")
 private val LATER = listOf("¿Ya la tomaste?", "Sigo aquí, sin prisa", "Márcala cuando puedas")
@@ -39,9 +41,12 @@ fun catMessage(kind: Kind, seed: Int, angry: Boolean = false): String = when { a
 data class Notice(val title: String, val short: String, val long: String)
 fun Prefs.notice(doses: List<Dose>, kind: Kind, seed: Int, angry: Boolean = false): Notice {
     val n = doses.size; val time = formatTime(doses[0].time)
-    val title = if (catMessages) "${pet.label}: ${catMessage(kind, seed, angry)}" else if (kind == Kind.FIRST) "Hora de tu toma" else "Toma sin registrar"
+    val own = if (angry || kind == Kind.SNOOZE) null else phrase(seed)
+    val title = if (catMessages) "$petName: ${own ?: catMessage(kind, seed, angry)}" else if (kind == Kind.FIRST) "Hora de tu toma" else "Toma sin registrar"
+    // Una frase larga se corta en el título: se repite completa al desplegar.
+    val full = own?.takeIf { title.length > 34 }?.let { "$it\n" } ?: ""
     fun line(d: Dose) = listOf(d.name, d.amount).filter { it.isNotBlank() }.joinToString(" · ")
     if (privacy) return "Tienes ${plural(n, "toma pendiente", "tomas pendientes")}".let { Notice(title, it, it) }
-    if (n == 1) return "${line(doses[0])} · $time".let { Notice(title, it, it) }
-    return Notice(title, "$n tomas · $time", "$time\n" + doses.joinToString("\n") { "• " + line(it) })
+    if (n == 1) return "${line(doses[0])} · $time".let { Notice(title, it, full + it) }
+    return Notice(title, "$n tomas · $time", "$full$time\n" + doses.joinToString("\n") { "• " + line(it) })
 }

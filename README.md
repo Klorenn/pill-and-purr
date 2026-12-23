@@ -12,7 +12,7 @@ App y widgets de Android para recordar medicamentos, con rachas, cafecitos y cua
 |---|---|
 | `Model`, `Schedule`, `Stats` | datos, calendario de tomas, rachas, cafés, niveles e informes |
 | `Codec`, `Store` | guardar, copias de seguridad y paso de datos desde la 1.x |
-| `Pet`, `Cat`, `Pixel`, `Palette`, `Art` | gatos, accesorios, iconos y colores |
+| `Pet`, `Look`, `Cat`, `CatActivity`, `Pixel`, `Palette`, `Art` | gatos, gatos propios, accesorios, iconos y colores |
 | `PillWidget` | widgets chico, mediano y grande |
 | `Reminders`, `Texts` | avisos y mensajes |
 | `MainActivity`, `Screens`, `MedActivity`, `Ui`, `Celebration` | pantallas |

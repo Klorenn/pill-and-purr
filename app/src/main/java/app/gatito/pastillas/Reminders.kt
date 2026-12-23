@@ -11,6 +11,8 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.PowerManager
+import android.provider.Settings
 import android.util.Log
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -33,6 +35,27 @@ object Reminders {
         if (Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms()) am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, millis, pi)
         else am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, millis, pi)
     }
+
+    fun enabled(c: Context) = manager(c).areNotificationsEnabled() && manager(c).getNotificationChannel(CHANNEL)?.importance != NotificationManager.IMPORTANCE_NONE
+
+    /** Lo que puede impedir que un aviso llegue a tiempo. */
+    data class Check(val title: String, val ok: Boolean, val fix: String, val settings: String)
+    fun checks(c: Context) = listOfNotNull(
+        Check("Permiso de avisos", enabled(c), "Está apagado. Toca para activarlo", Settings.ACTION_APP_NOTIFICATION_SETTINGS),
+        if (Build.VERSION.SDK_INT < 31) null else Check("Avisar a la hora exacta", c.getSystemService(AlarmManager::class.java).canScheduleExactAlarms(), "Podría llegar tarde. Toca para permitirlo", Settings.ACTION_APPLICATION_DETAILS_SETTINGS),
+        Check("Batería sin restricciones", c.getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(c.packageName), "Recomendado: toca y elige «Sin restricciones»", Settings.ACTION_APPLICATION_DETAILS_SETTINGS),
+    )
+
+    /** Prueba el camino completo: alarma, receptor y aviso. */
+    fun test(c: Context) {
+        val at = System.currentTimeMillis() + 10_000
+        val pi = PendingIntent.getBroadcast(c, 0, Intent(c, PillReceiver::class.java).setAction(PillReceiver.TEST), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        val am = c.getSystemService(AlarmManager::class.java)
+        if (Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms()) am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi) else am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi)
+    }
+    fun showTest(c: Context) { val p = Store.load(c)
+        manager(c).notify("prueba", 4, builder(c, CHANNEL, "Hora de las tomas", NotificationManager.IMPORTANCE_HIGH)
+            .setLargeIcon(Cat.face(c, p.prefs.pet, Mood.HAPPY, Store.colors(c, p).slot)).setContentTitle("${p.prefs.petName}: ¡Tus avisos funcionan!").setContentText("Así te avisaré a la hora de tus tomas.").build()) }
 
     fun cancelAll(c: Context) = manager(c).cancelAll()
     /** Quita una toma de su aviso. Si quedan otras del mismo horario, el aviso sigue con ellas, sin volver a sonar. */
@@ -76,7 +99,7 @@ object Reminders {
     fun cheer(c: Context, p: Plan) {
         manager(c).notify("logro", 3, builder(c, CHEER, "Días completos", NotificationManager.IMPORTANCE_LOW)
             .setLargeIcon(Cat.face(c, p.prefs.pet, Mood.HAPPY, Store.colors(c, p).slot)).setTimeoutAfter(15_000)
-            .setContentTitle(if (p.prefs.catMessages) "${p.prefs.pet.label}: ¡Día completo!" else "¡Día completo!")
+            .setContentTitle(if (p.prefs.catMessages) "${p.prefs.petName}: ¡Día completo!" else "¡Día completo!")
             .setContentText("Racha de ${plural(p.streaks(Store.today()).current, "día", "días")}").build())
     }
 
@@ -118,6 +141,7 @@ class PillReceiver : BroadcastReceiver() {
                 if (at == dayStart(today)) Reminders.cancelAll(c)
                 Store.load(c).let { p -> Reminders.notify(c, p, today, p.events(today).filter { it.at == at }) }
             }
+            TEST -> Reminders.showTest(c)
             Intent.ACTION_BOOT_COMPLETED -> // Avisar lo que se perdió con el teléfono apagado.
                 Store.load(c).let { p -> Reminders.notify(c, p, today, p.events(today).filter { it.at <= now }) }
             Intent.ACTION_MY_PACKAGE_REPLACED -> Reminders.cancelAll(c)
@@ -127,6 +151,7 @@ class PillReceiver : BroadcastReceiver() {
     companion object {
         const val MARK = "app.gatito.pastillas.MARK"
         const val SNOOZE = "app.gatito.pastillas.SNOOZE"
+        const val TEST = "app.gatito.pastillas.TEST"
         const val WAKE = "app.gatito.pastillas.WAKE"
 
         private const val NOTICE = "aviso"

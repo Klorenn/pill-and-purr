@@ -167,6 +167,45 @@ class PlanTest {
 }
 
 class ReportTest {
+    @Test fun accesoriosDeTemporada() {
+        val santa = HATS.first { it.id == "santa" }; val bow = HATS.first { it.id == "bow" }
+        val dec = LocalDate.of(2026, 12, 24); val mar = LocalDate.of(2027, 3, 1)
+        assertTrue(santa.open(0, dec)); assertTrue(santa.open(0, LocalDate.of(2027, 1, 5))); assertFalse(santa.open(400, mar))
+        assertEquals("En diciembre", santa.locked); assertEquals("Vuelve en diciembre", santa.how)
+        assertFalse(bow.open(6, dec)); assertTrue(bow.open(7, mar))
+    }
+
+    @Test fun gatosPropios() {
+        val a = CatLook("Nube", Pet.JAZZ, Fur.BLANCO, Eyes.AZUL); val b = CatLook("Coco", Pet.TIGER, Fur.CAFE, Eyes.MIEL)
+        val q = Prefs().putCat(-1, a).putCat(-1, b)
+        assertEquals("Coco", q.petName); assertEquals(1, q.mine); assertEquals("Padme", Prefs().petName)
+        val p = Plan(start = LocalDate.of(2026, 12, 23), prefs = q.copy(phrases = listOf("Te amo", "¡Tú puedes!"), card = CardStyle(pet = Pet.MIO)))
+        assertEquals(p, Codec.decode(Codec.encode(p)))
+        // Editar no agrega; borrar otro gato no cambia el elegido; borrar el elegido vuelve a Padme.
+        assertEquals("Coquito", q.putCat(1, b.copy(name = "Coquito")).petName)
+        q.dropCat(0).let { assertEquals("Coco", it.petName); assertEquals(0, it.mine) }
+        p.prefs.dropCat(1).let { assertEquals(Pet.PADME, it.pet); assertNull(it.card.pet); assertEquals(listOf(a), it.cats) }
+        assertEquals(MAX_CATS, (1..9).fold(Prefs()) { x, _ -> x.putCat(-1, a) }.cats.size)
+        // Datos de la 2.4, sin gatos ni frases.
+        assertEquals(Prefs(), Codec.decode(Codec.encode(Plan(start = p.start)).replace("\"cats\"", "\"x\"").replace("\"mine\"", "\"y\"").replace("\"phrases\"", "\"z\"")).prefs)
+    }
+    @Test fun recoloreaSoloPelajeYOjos() {
+        fun c(x: Long) = x.toInt()
+        val t = CatLook("", Pet.TIGER, Fur.GRIS, Eyes.AZUL); val j = CatLook("", Pet.JAZZ, Fur.BLANCO, Eyes.VERDE)
+        for (keep in listOf(0x00000000L, 0xFF101010, 0xFFFFF3DF, 0xFFE03030)) for (l in listOf(t, j)) assertEquals(c(keep), Recolor.map(c(keep), l)) // vacío, contorno, borde y corazón
+        fun blue(x: Int) = (x and 255) > (x shr 16 and 255)
+        assertTrue(blue(Recolor.map(c(0xFFEE9256), t))) // pelaje naranja a gris azulado
+        assertTrue(Recolor.map(c(0xFF2C2729), j) and 255 > 190) // pelaje negro a blanco
+        assertTrue((Recolor.map(c(0xFFF5B82E), j) shr 8 and 255) > (Recolor.map(c(0xFFF5B82E), j) shr 16 and 255)) // ojo ámbar a verde
+    }
+    @Test fun frasesPropias() {
+        val d = LocalDate.of(2026, 12, 23); val dose = listOf(Dose("a", "Hierro", "", LocalTime.of(9, 0)))
+        val q = Prefs(phrases = listOf("Te amo muchísimo, tómate la pastilla"))
+        q.notice(dose, Kind.FIRST, 3).let { assertEquals("Padme: Te amo muchísimo, tómate la pastilla", it.title); assertTrue(it.long.startsWith("Te amo")); assertEquals("Hierro · 9:00 a. m.", it.short) }
+        assertEquals("Padme: ¿Y tu toma?", q.notice(dose, Kind.FIRST, 0, true).title) // enojado usa las suyas
+        assertNull(q.copy(privacy = true).phrase(0)); assertNull(q.copy(catMessages = false).phrase(0))
+    }
+
     @Test fun premioFijoOElegido() {
         val d = LocalDate.of(2026, 12, 22); val at = d.atTime(9, 0)
         assertEquals("cafecito", Prefs(prize = "postre").reward); assertEquals("premio", Prefs(pickPrize = true).reward)

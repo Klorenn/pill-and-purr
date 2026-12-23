@@ -1,9 +1,10 @@
 package app.gatito.pastillas
 
-/** Los cuatro gatos. `file` es el prefijo de sus dibujos. */
+/** Los cuatro gatos, y `MIO` para el que crea la persona. `file` es el prefijo de sus dibujos. */
 enum class Pet(val label: String, val file: String, val look: String) {
-    TIGER("Tiger", "tiger", "naranjo"), PADME("Padme", "gato", "smokin"), JAZZ("Jazz", "jazz", "negro"), LUKE("Luke", "luke", "smokin")
+    TIGER("Tiger", "tiger", "naranjo"), PADME("Padme", "gato", "smokin"), JAZZ("Jazz", "jazz", "negro"), LUKE("Luke", "luke", "smokin"), MIO("Mi gato", "", "a tu gusto")
 }
+val PETS = Pet.entries - Pet.MIO
 
 /** Punto entre las orejas (x, y) por cuadro. Lo mide herramientas/gatos.py; el de Tiger acostado está puesto a mano. */
 internal val HEADS = mapOf(

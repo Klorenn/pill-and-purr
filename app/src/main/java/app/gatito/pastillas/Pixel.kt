@@ -29,14 +29,21 @@ object Icons {
     val minus = Sprite("######", "######")
 }
 
-/** Accesorios del gato. `days` es la racha que lo desbloquea. */
-class Accessory(val id: String, val label: String, val days: Int, val sprite: Sprite)
+/** Accesorios del gato. `days` es la racha que lo desbloquea; los de temporada son gratis, pero solo en sus meses. */
+class Accessory(val id: String, val label: String, val days: Int, val sprite: Sprite, val months: List<Int> = emptyList()) {
+    fun open(best: Int, today: java.time.LocalDate) = if (months.isEmpty()) best >= days else today.monthValue in months
+    val locked get() = if (months.isEmpty()) "$days días" else "En " + java.time.Month.of(months[0]).getDisplayName(java.time.format.TextStyle.FULL, ES)
+    val how get() = if (months.isEmpty()) "Se desbloquea con $days días seguidos" else "Vuelve ${locked.lowercase()}"
+}
 
 val HATS = listOf(
     Accessory("bow", "moñito", 7, Sprite(".KK.....KK.", "KPPK...KPPK", "KPPPKKKPPPK", "KPPPKRKPPPK", "KPPPKKKPPPK", "KPPK...KPPK", ".KK.....KK.")),
     Accessory("wizard", "sombrero mágico", 30, Sprite("......K......", ".....KVK.....", ".....KVVK....", "....KVVVK....", "....KVYVK....", "...KVVVVVK...", "...KVVVYVK...", "..KYYYYYYYK..", "KKKVVVVVVVKKK", "KVVVVVVVVVVVK", ".KKKKKKKKKKK.")),
     Accessory("crown", "corona", 100, Sprite("K....K....K", "KK..KYK..KK", "KYK.KYK.KYK", "KYYKYYYKYYK", "KYYYYRYYYYK", "KYYYYYYYYYK", ".KKKKKKKKK.")),
     Accessory("halo", "aureola", 365, Sprite("..YYYYYYY..", ".YLLLLLLLY.", "YL.......LY", ".YLLLLLLLY.", "..YYYYYYY..", "...........", "...........")),
+    Accessory("santa", "gorrito navideño", 0, Sprite(".....KKKKK....", "...KKRRRRRK...", "..KRPRRRRRRK..", "..KRPRRRRKRRK.", ".KRPRRRRRRKKwK", ".KRRRRRRRRRKKK", "KKKKKKKKKKKKK.", "KwwwwwwwwwwwK.", "KwwwwwwwwwwwK.", ".KKKKKKKKKKK.."), listOf(12, 1)),
+    Accessory("hearts", "diadema de amor", 0, Sprite("RR.RR...RR.RR", "RPRRR...RPRRR", ".RRR.....RRR.", "..R.......R..", "..K.......K..", "...KKKKKKK..."), listOf(2)),
+    Accessory("pumpkin", "calabaza", 0, Sprite("....KGGK...", "....KGK....", "..KKKKKKK..", ".KNNNKNNNK.", "KNNKNNNKNNK", "KNNNNNNNNNK", "KNKNKNKNKNK", ".KNNKNKNNK.", "..KKKKKKK.."), listOf(10)),
 )
 val PROPS = listOf(
     Accessory("plant", "macetita", 14, Sprite("..G...G...", ".GGG.GGG..", "..GGGGG...", "...GG.GG..", "..KKKKKKK.", "..KOOOOOK.", "...KOOOK..", "...KOOOK..", "...KKKKK..")),
@@ -190,7 +197,7 @@ object PrizeIcons {
 object Pixel {
     private val colors = mapOf(
         'K' to 0xFF1A1A1A.toInt(), 'P' to 0xFFF08A9B.toInt(), 'R' to 0xFFD9536F.toInt(), 'V' to 0xFF7B5CC4.toInt(), 'Y' to 0xFFF5C15C.toInt(),
-        'L' to 0xFFFFF0B8.toInt(), 'G' to 0xFF7FA650.toInt(), 'O' to 0xFFC97B4A.toInt(), 'C' to 0xFF7A4526.toInt(), 'M' to 0xFFB4B9C6.toInt(), 'o' to CREAM, 'w' to 0xFFFFFFFF.toInt(),
+        'L' to 0xFFFFF0B8.toInt(), 'G' to 0xFF7FA650.toInt(), 'N' to 0xFFF29440.toInt(), 'O' to 0xFFC97B4A.toInt(), 'C' to 0xFF7A4526.toInt(), 'M' to 0xFFB4B9C6.toInt(), 'o' to CREAM, 'w' to 0xFFFFFFFF.toInt(),
     )
 
     /** Dibuja con la esquina superior izquierda en (x, y). `outline` agrega el borde crema de las animaciones. */
