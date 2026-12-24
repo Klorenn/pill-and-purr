@@ -15,4 +15,5 @@ object Plus {
     fun use(ui: Ui, act: () -> Unit) = act()
     fun offer(ui: Ui) {}
     fun restore(ui: Ui) {}
+    fun review(ui: Ui) {}
 }

@@ -5,6 +5,7 @@ import android.app.AlertDialog
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
+import android.text.InputType
 import android.widget.Toast
 import com.android.billingclient.api.AcknowledgePurchaseParams
 import com.android.billingclient.api.BillingClient
@@ -18,6 +19,10 @@ import com.android.billingclient.api.ProductDetails
 import com.android.billingclient.api.Purchase
 import com.android.billingclient.api.QueryProductDetailsParams
 import com.android.billingclient.api.QueryPurchasesParams
+
+/** Huella SHA-256 del código con que Google revisa Plus sin comprar. El código no está en el repositorio. */
+private const val REVIEW = "56cbf94875673edb610e9c11d1da3fc6f7b761cbde6fbc7f9b2c33d7d4aaece1"
+internal fun opensPlus(code: String) = java.security.MessageDigest.getInstance("SHA-256").digest(code.trim().uppercase(java.util.Locale.ROOT).toByteArray()).joinToString("") { "%02x".format(it) } == REVIEW
 
 /**
  * La compra única, solo en la versión de Google Play. La personal (src/personal) trae todo abierto y no usa internet.
@@ -35,7 +40,13 @@ object Plus {
     private var changed: (() -> Unit)? = null
 
     private fun saved(c: Context) = c.getSharedPreferences("plus", Context.MODE_PRIVATE)
-    fun on(c: Context) = saved(c).getBoolean("on", false)
+    fun on(c: Context) = saved(c).let { it.getBoolean("on", false) || it.getBoolean("review", false) }
+
+    /** Pide ese código. Se abre dejando presionado «restaurar». */
+    fun review(ui: Ui) {
+        ui.ask(tr("Código de revisión", "Review code", "Código de revisão"), "", tr("Código", "Code", "Código"), InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS,
+            { if (opensPlus(it)) null else tr("Ese código no es válido.", "That code isn't valid.", "Esse código não é válido.") }) { saved(ui.a).edit().putBoolean("review", true).apply(); changed?.invoke() }
+    }
     val price: String? get() = details?.oneTimePurchaseOfferDetailsList?.firstOrNull()?.formattedPrice
 
     /** Al abrir la app: revisa si ya se compró, también en otro teléfono, y trae el precio. */
@@ -93,7 +104,7 @@ object Plus {
         lateinit var dialog: AlertDialog
         val body = column(18).apply {
             addView(CatView(a, pet, Mood.HAPPY, null, null, true), lp(h = 130))
-            addView(text("Pill & Purr Plus", 24f, t.title, true, true), lp(top = 6))
+            addView(text("${APP} Plus", 24f, t.title, true, true), lp(top = 6))
             addView(text(tr("Un solo pago, para siempre. Sin suscripción.", "One payment, forever. No subscription.", "Um único pagamento, para sempre. Sem assinatura."), 14f, center = true), lp(top = 2))
             perks.forEach { addView(text("•  $it", 15.5f, t.title), lp(top = 10)) }
             addView(text(tr("Tus recordatorios son gratis siempre.", "Your reminders are always free.", "Seus lembretes são grátis para sempre."), 13f, center = true), lp(top = 14))

@@ -85,7 +85,7 @@ class MainActivity : Activity() {
     /** Guarda un cambio, actualiza widgets y avisos, y celebra si corresponde. */
     fun change(edit: (Plan) -> Plan) {
         val before = plan
-        try { val after = Store.update(this, edit); Store.changed(this); Reminders.stockCheck(this, before, after) }
+        try { val after = Store.update(this, edit); Store.changed(this); stockCheck(this, before, after) }
         catch (_: Exception) { ui.problem(tr("No se pudo guardar. Intenta de nuevo.", "Couldn't save. Try again.", "Não foi possível salvar. Tente de novo.")); return }
         render(true); celebrate(before)
     }
@@ -118,9 +118,6 @@ class MainActivity : Activity() {
     }
     fun editMed(id: String?) = startActivityForResult(Intent(this, MedActivity::class.java).putExtra("id", id), MED)
 
-    /** Usa el mismo código que MedActivity: al volver se pide el permiso de avisos si falta. */
-    fun editVisit(id: String?) = startActivityForResult(Intent(this, VisitActivity::class.java).putExtra("id", id), MED)
-
     fun export(name: String, type: String, writer: (java.io.OutputStream) -> Unit) { write = writer; start(Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType(type).putExtra(Intent.EXTRA_TITLE, name), SAVE) }
     fun pickBackup() = start(Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"), RESTORE)
     fun pickContact() = start(Intent(Intent.ACTION_PICK, ContactsContract.CommonDataKinds.Phone.CONTENT_URI), CONTACT)
@@ -143,9 +140,9 @@ class MainActivity : Activity() {
             }.onFailure { ui.problem(tr("No se pudo leer el contacto. Puedes escribir el número.", "Couldn't read the contact. You can type the number.", "Não foi possível ler o contato. Você pode digitar o número.")) }
             RESTORE -> ui.busy(tr("Leyendo tu copia…", "Reading your backup…", "Lendo seu backup…"), {
                 val raw = contentResolver.openInputStream(uri)!!.use { s -> val b = s.readNBytesCompat(20_000_000); String(b, Charsets.UTF_8) }
-                try { Codec.decode(raw) } catch (_: Exception) { throw IllegalArgumentException(tr("Ese archivo no es una copia de Pill & Purr. Tus datos no cambiaron.", "That file isn't a Pill & Purr backup. Your data didn't change.", "Esse arquivo não é um backup do Pill & Purr. Seus dados não mudaram.")) }
+                try { Codec.decode(raw) } catch (_: Exception) { throw IllegalArgumentException(tr("Ese archivo no es una copia de ${APP}. Tus datos no cambiaron.", "That file isn't a ${APP} backup. Your data didn't change.", "Esse arquivo não é um backup do ${APP}. Seus dados não mudaram.")) }
             }) { p ->
-                ui.confirm(tr("¿Restaurar esta copia?", "Restore this backup?", "Restaurar este backup?"), tr("Tiene ${plural(p.meds.size, "medicamento", "medicamentos")} y ${plural(p.days.size, "día", "días")} de historial. Reemplaza lo que hay ahora en la app.", "It has ${plural(p.meds.size, "medicine", "medicines")} and ${plural(p.days.size, "day", "days")} of history. It replaces what's in the app now.", "Tem ${plural(p.meds.size, "medicamento", "medicamentos")} e ${plural(p.days.size, "dia", "dias")} de histórico. Substitui o que está no app agora."), tr("Restaurar", "Restore", "Restaurar")) {
+                ui.confirm(tr("¿Restaurar esta copia?", "Restore this backup?", "Restaurar este backup?"), (if (MEDICAL) tr("Tiene ${plural(p.meds.size, "medicamento", "medicamentos")} y ${plural(p.days.size, "día", "días")} de historial. Reemplaza lo que hay ahora en la app.", "It has ${plural(p.meds.size, "medicine", "medicines")} and ${plural(p.days.size, "day", "days")} of history. It replaces what's in the app now.", "Tem ${plural(p.meds.size, "medicamento", "medicamentos")} e ${plural(p.days.size, "dia", "dias")} de histórico. Substitui o que está no app agora.") else tr("Tiene ${plural(p.meds.size, "hábito", "hábitos")} y ${plural(p.days.size, "día", "días")} de historial. Reemplaza lo que hay ahora en la app.", "It has ${plural(p.meds.size, "habit", "habits")} and ${plural(p.days.size, "day", "days")} of history. It replaces what's in the app now.", "Tem ${plural(p.meds.size, "hábito", "hábitos")} e ${plural(p.days.size, "dia", "dias")} de histórico. Substitui o que está no app agora.")), tr("Restaurar", "Restore", "Restaurar")) {
                     runCatching { Store.save(this, p); Reminders.cancelAll(this); Store.changed(this) }.onSuccess { render(false); toast(tr("Copia restaurada", "Backup restored", "Backup restaurado")) }.onFailure { ui.problem(tr("No se pudo restaurar.", "Couldn't restore.", "Não foi possível restaurar.")) }
                 }
             }
@@ -160,5 +157,5 @@ class MainActivity : Activity() {
     fun askPhone(title: String = tr("Número de WhatsApp", "WhatsApp number", "Número do WhatsApp")) = ui.ask(title, plan.prefs.phone, "52 55 1234 5678", android.text.InputType.TYPE_CLASS_PHONE,
         { s -> s.filter { it.isDigit() }.length.let { if (it == 0 || it in 10..15) null else tr("Incluye el código de país", "Include the country code", "Inclua o código do país") } }) { s -> prefs { copy(phone = s.filter { it.isDigit() }) } }
 
-    companion object { private const val MED = 10; private const val SAVE = 11; private const val RESTORE = 12; private const val CONTACT = 13 }
+    companion object { const val MED = 10; private const val SAVE = 11; private const val RESTORE = 12; private const val CONTACT = 13 }
 }

@@ -77,7 +77,7 @@ class VisitActivity : Activity() {
     }
 
     private fun store(edit: (Plan) -> Plan) {
-        try { Store.update(this, edit); Reminders.cancelVisit(this, visit.id); Store.changed(this) }
+        try { Store.update(this, edit); cancelVisit(this, visit.id); Store.changed(this) }
         catch (_: Exception) { ui.problem(tr("No se pudo guardar. Intenta de nuevo.", "Couldn't save. Try again.", "Não foi possível salvar. Tente de novo.")); return }
         setResult(RESULT_OK); finish()
     }

@@ -3,18 +3,20 @@
 Requisitos consultados el 23 de diciembre de 2026 en la ayuda oficial de Google. Confírmalos en Play Console, porque cambian.
 
 ## 1. Antes de pagar nada
-- [ ] **Derechos de los gatos.** Confirma quién hizo los GIF o con qué herramienta, y que permite uso comercial. Los gatos personalizados también salen de ellos.
+- [x] **Derechos de los gatos.** Los GIF son creación propia. Guarda los archivos originales por si Google pide demostrarlo.
+- [ ] **Rechazo del 23 de diciembre de 2026.** Google rechazó la 3.1 porque la categoría o las funciones declaradas exigen cuenta de organización. Su [formulario de salud](https://support.google.com/googleplay/android-developer/answer/14738291) pone los recordatorios de medicinas en el grupo «Medical», así que quitar esa declaración sería falso. No reenviar sin resolverlo.
+  - **Salida elegida:** la edición `habitos` (3.2), que de verdad no trae nada médico. Usa `ficha-habitos.md`, `graficos-habitos/`, `declaraciones-habitos.md` y `privacidad-habitos.html`. `herramientas/play.sh` la arma por defecto; la completa es `PILL_EDICION=play ./herramientas/play.sh`, para cuando la cuenta sea de empresa, y necesita un `versionCode` mayor.
 - [ ] **Tipo de cuenta.** Google pide [cuenta de organización](https://support.google.com/googleplay/android-developer/answer/13634885) para «apps de salud, como las médicas». No nombra los recordatorios de medicinas, pero se declaran como función médica.
   - **Organización:** requiere empresa registrada y número D-U-N-S. No exige los 12 testers.
   - **Personal:** exige [12 testers durante 14 días](https://support.google.com/googleplay/android-developer/answer/14151465), y hay riesgo de rechazo por ser app de salud. Pregunta antes a soporte de Google Play.
 - [x] **Cómo cobrar.** Decidido: gratis, con una compra única (`plus`).
-- [ ] **Precio de Plus.** Lo eliges en Play Console; la app muestra el que pongas, en la moneda de cada país.
+- [x] **Precio de Plus.** 2,99 USD, producto `plus` activo desde el 23 de diciembre de 2026. Se cambia en Play Console; la app muestra el que pongas, en la moneda de cada país.
 - [x] **Repositorio público.** Decidido: se queda público. El APK personal, con todo abierto, se puede descargar gratis.
 
 ## 2. Lo que haces tú
 - [ ] Crear la cuenta en play.google.com/console: 25 USD una sola vez, documento de identidad y verificación. Google muestra al público algunos datos del desarrollador; revisa cuáles antes de aceptar.
 - [ ] Crear el perfil de pagos, necesario para vender Plus.
-- [ ] Completar nombre, correo y fecha en `privacidad.html` y publicarla en una dirección web abierta.
+- [x] Política publicada en https://klorenn.github.io/pill-and-purr/ (rama `gh-pages`; si cambias `privacidad.html`, súbela también ahí).
 - [ ] Crear tu llave y el paquete: ejecuta `./herramientas/play.sh` desde la carpeta del proyecto. Guarda la contraseña y una copia de la llave fuera de esta Mac.
 
 ## 3. En Play Console

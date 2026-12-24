@@ -47,7 +47,7 @@ class CatActivity : Activity() {
         section(tr("Color", "Color", "Cor")); Fur.entries.chunked(6).forEach { l -> put(chips(*l.map { x -> swatch(x.label, if (look.base == Pet.TIGER) x.light else blend(x), x == look.fur, tr("Pelaje ${x.label}", "${x.label} coat", "Pelagem ${x.label}")) { set { copy(fur = x) } } }.toTypedArray())) }
         section(tr("Ojos", "Eyes", "Olhos")); put(chips(*Eyes.entries.map { x -> swatch(x.label, x.color, x == look.eyes, tr("Ojos ${x.label}", "${x.label} eyes", "Olhos ${x.label}")) { set { copy(eyes = x) } } }.toTypedArray()))
         section(tr("Míralo en cada momento", "See every mood", "Veja em cada momento")); put(choice(MOODS, mood) { mood = it; render() })
-        if (index >= 0) put(button(tr("eliminar este gato", "delete this cat", "excluir este gato"), false) { confirm(tr("¿Eliminar a ${look.name}?", "Delete ${look.name}?", "Excluir ${look.name}?"), tr("Tus tomas y tu racha no cambian.", "Your doses and streak won't change.", "Suas doses e sua sequência não mudam."), tr("Eliminar", "Delete", "Excluir")) { delete() } }, 22)
+        if (index >= 0) put(button(tr("eliminar este gato", "delete this cat", "excluir este gato"), false) { confirm(tr("¿Eliminar a ${look.name}?", "Delete ${look.name}?", "Excluir ${look.name}?"), (if (MEDICAL) tr("Tus tomas y tu racha no cambian.", "Your doses and streak won't change.", "Suas doses e sua sequência não mudam.") else tr("Tus hábitos y tu racha no cambian.", "Your habits and streak won't change.", "Seus hábitos e sua sequência não mudam.")), tr("Eliminar", "Delete", "Excluir")) { delete() } }, 22)
 
         val sv = KeepScroll(a, y).apply { addView(box) }
         val root = column().apply {

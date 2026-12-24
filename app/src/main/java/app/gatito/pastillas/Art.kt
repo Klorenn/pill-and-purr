@@ -3,8 +3,6 @@ package app.gatito.pastillas
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
-import android.graphics.Path
-import android.graphics.RectF
 
 /** Piezas dibujadas que comparten el widget, la app y las tarjetas. */
 class Art(private val t: Colors, density: Float) {
@@ -18,15 +16,8 @@ class Art(private val t: Colors, density: Float) {
     fun boxes(filled: Int, available: Int, days: Int, coffee: Boolean): Bitmap = draw(324f, 40f) {
         val step = minOf(40f, 280f / days); val left = 280f - step * days
         repeat(days) { i ->
-            save(); translate(left + i * step + step / 2, 20f); scale(step / 40f, step / 40f); rotate(-24f)
-            val r = RectF(-17f, -9f, 17f, 9f)
-            if (i < filled) {
-                clipPath(Path().apply { addRoundRect(r, 9f, 9f, Path.Direction.CW) })
-                drawRect(r, fill(-1)); drawRect(-17f, -9f, -2f, 9f, fill(MED_COLORS[1]))
-                val face = line(INK, 1.5f)
-                for (ex in listOf(1.5f, 8.5f)) drawArc(ex, -4f, ex + 4f, 0f, 180f, 180f, false, face)
-                drawArc(4f, -1f, 10f, 5f, 20f, 140f, false, face)
-            } else drawRoundRect(r, 9f, 9f, fill(t.slot))
+            save(); translate(left + i * step + step / 2, 20f); scale(step / 40f, step / 40f)
+            dayMark(i < filled, t.slot)
             restore()
         }
         drawCircle(302f, 20f, 18f, fill(if (available > 0) CREAM else t.slot))

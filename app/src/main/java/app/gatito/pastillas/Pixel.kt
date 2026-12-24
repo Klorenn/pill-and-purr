@@ -10,16 +10,6 @@ class Sprite(vararg val rows: String) {
     val h = rows.size
 }
 
-/** `#` color principal, `o` claro, `w` brillo, `K` contorno. */
-val MED_ICONS = listOf(
-    Say("cápsula", "capsule", "cápsula") to Sprite(".KKKKKKKKK.", "K#####ooooK", "K#w###ooooK", "K#####ooooK", "K#####ooooK", ".KKKKKKKKK."),
-    Say("tableta", "tablet", "comprimido") to Sprite("..KKKKK..", ".K#####K.", "K##w####K", "K#######K", "KoooooooK", "K#######K", "K#######K", ".K#####K.", "..KKKKK.."),
-    Say("gotas", "drops", "gotas") to Sprite("...K...", "..K#K..", "..K#K..", ".K###K.", "K#####K", "Kw####K", "K#w###K", ".K###K.", "..KKK.."),
-    Say("frasco", "bottle", "frasco") to Sprite(".KKKKKKK.", ".KoooooK.", ".KKKKKKK.", "K#######K", "K#ooooo#K", "K#oo#oo#K", "K#o###o#K", "K#oo#oo#K", "K#######K", ".KKKKKKK."),
-    Say("hoja", "leaf", "folha") to Sprite("....KKKKK", "..KK####K", ".K###o##K", ".K##o###K", "K##o###K.", "K#o####K.", "K#o##KK..", "KoKKK....", "KK......."),
-    Say("corazón", "heart", "coração") to Sprite(".KKK.KKK.", "K###K###K", "K#w#####K", "K#######K", ".K#####K.", "..K###K..", "...K#K...", "....K...."),
-)
-
 object Icons {
     val home = Sprite("....#....", "...###...", "..#####..", ".#######.", "#########", ".##...##.", ".##.#.##.", ".##.#.##.", ".##.#.##.")
     val calendar = Sprite(".#.....#.", "#########", "#########", "#.......#", "#.#.#.#.#", "#.......#", "#.#.#...#", "#.......#", "#########")

@@ -3,6 +3,9 @@ package app.gatito.pastillas
 import android.app.AlertDialog
 import android.app.DatePickerDialog
 import android.app.TimePickerDialog
+import android.content.ActivityNotFoundException
+import android.content.Intent
+import android.net.Uri
 import android.os.Build
 import android.text.InputType
 import android.view.Gravity
@@ -24,10 +27,10 @@ fun MainActivity.home(box: LinearLayout) {
 /** Primera vez: elegir gato y agregar una toma. El widget se propone después, en Inicio. */
 private fun MainActivity.welcome(box: LinearLayout) = ui.run {
     box.addView(text(tr("¡Hola!", "Hi there!", "Olá!"), 32f, t.title, true))
-    box.addView(text(tr("Te ayudo a recordar tus tomas. Son dos pasos.", "I'll help you remember your doses. Just two steps.", "Eu ajudo você a lembrar das suas doses. São dois passos."), 16f), lp(top = 2))
+    box.addView(text((if (MEDICAL) tr("Te ayudo a recordar tus tomas. Son dos pasos.", "I'll help you remember your doses. Just two steps.", "Eu ajudo você a lembrar das suas doses. São dois passos.") else tr("Te ayudo con tus hábitos. Son dos pasos.", "I'll help you with your habits. Just two steps.", "Eu ajudo você com seus hábitos. São dois passos.")), 16f), lp(top = 2))
     card(box, tr("1. Elige quién te acompaña", "1. Choose your companion", "1. Escolha quem acompanha você")) { catPicker(this) }
-    card(box, tr("2. Dime qué tomas y a qué hora", "2. Tell me what you take and when", "2. Diga o que você toma e a que horas")) {
-        addView(button(tr("agregar mi primera toma", "add my first dose", "adicionar minha primeira dose")) { editMed(null) })
+    card(box, (if (MEDICAL) tr("2. Dime qué tomas y a qué hora", "2. Tell me what you take and when", "2. Diga o que você toma e a que horas") else tr("2. Dime un hábito y a qué hora", "2. Tell me a habit and a time", "2. Diga um hábito e um horário"))) {
+        addView(button((if (MEDICAL) tr("agregar mi primera toma", "add my first dose", "adicionar minha primeira dose") else tr("agregar mi primer hábito", "add my first habit", "adicionar meu primeiro hábito"))) { editMed(null) })
         addView(text(tr("${plan.prefs.petName} te avisará cuando toque.", "${plan.prefs.petName} will remind you when it's time.", "${plan.prefs.petName} vai avisar quando for a hora."), 13.5f, center = true), lp(top = 8))
     }
     box.addView(button(tr("ya tengo una copia de seguridad", "I already have a backup", "já tenho um backup"), false) { pickBackup() }, lp(top = 12))
@@ -69,16 +72,16 @@ private fun MainActivity.today(box: LinearLayout) = ui.run {
             setOnClickListener {
                 performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS)
                 // Enojado no se deja: primero la toma.
-                if (plan.mood(today) == Mood.ANGRY) says.text = tr("Grrr… primero tu toma", "Grrr… your dose first", "Grrr… primeiro a sua dose") else { purr(); says.text = PURRS[pats++ % PURRS.size] }
+                if (plan.mood(today) == Mood.ANGRY) says.text = (if (MEDICAL) tr("Grrr… primero tu toma", "Grrr… your dose first", "Grrr… primeiro a sua dose") else tr("Grrr… primero tu hábito", "Grrr… your habit first", "Grrr… primeiro o seu hábito")) else { purr(); says.text = PURRS[pats++ % PURRS.size] }
             }
         }, lp(h = 180))
         addView(text(plan.prefs.petName, 18f, t.title, true, true), lp(top = 6))
         says.text = when {
-            plan.activeMeds.isEmpty() -> tr("Cuéntame qué tomas y te acompaño", "Tell me what you take and I'll keep you company", "Conte o que você toma e eu acompanho")
+            plan.activeMeds.isEmpty() -> (if (MEDICAL) tr("Cuéntame qué tomas y te acompaño", "Tell me what you take and I'll keep you company", "Conte o que você toma e eu acompanho") else tr("Cuéntame un hábito y te acompaño", "Tell me a habit and I'll keep you company", "Conte um hábito e eu acompanho"))
             complete -> tr("¡Completaste todo por hoy!", "You're all done for today!", "Você completou tudo por hoje!")
             plan.complaint(today) != null -> plan.complaint(today)!!
             cafes > 0 -> tr("Tienes ${plural(cafes, "premio", "premios")} esperándote", "You have ${plural(cafes, "reward", "rewards")} waiting", "Você tem ${plural(cafes, "prêmio", "prêmios")} esperando")
-            doses.isEmpty() -> tr("Hoy no hay tomas programadas", "No doses scheduled today", "Hoje não há doses programadas")
+            doses.isEmpty() -> (if (MEDICAL) tr("Hoy no hay tomas programadas", "No doses scheduled today", "Hoje não há doses programadas") else tr("Hoy no hay hábitos programados", "No habits scheduled today", "Hoje não há hábitos programados"))
             else -> plan.prefs.phrase(today.dayOfYear) ?: tr("Aquí te espero, sin prisa", "I'll be right here, no rush", "Espero aqui, sem pressa")
         }
         addView(says.apply { textSize = 15f }, lp(top = 2))
@@ -92,24 +95,23 @@ private fun MainActivity.today(box: LinearLayout) = ui.run {
     card(box, if (doses.isEmpty()) tr("Hoy", "Today", "Hoje") else tr("Hoy: $taken de ${doses.size}", "Today: $taken of ${doses.size}", "Hoje: $taken de ${doses.size}")) {
         if (doses.isNotEmpty()) addView(image(Art(t, d).progress(doses)).apply { scaleType = android.widget.ImageView.ScaleType.FIT_XY }, lp(h = 10))
         doses.forEach { addView(doseRow(today, it), lp(top = 8)) }
-        if (doses.isNotEmpty() && plan.days.values.none { l -> l.any { it.status == Status.TAKEN } }) addView(text(tr("Toca el cuadro cuando te la tomes. Toca el nombre para más opciones.", "Tap the box when you take it. Tap the name for more options.", "Toque no quadrado quando tomar. Toque no nome para mais opções."), 13.5f), lp(top = 8))
+        if (doses.isNotEmpty() && plan.days.values.none { l -> l.any { it.status == Status.TAKEN } }) addView(text((if (MEDICAL) tr("Toca el cuadro cuando te la tomes. Toca el nombre para más opciones.", "Tap the box when you take it. Tap the name for more options.", "Toque no quadrado quando tomar. Toque no nome para mais opções.") else tr("Toca el cuadro cuando lo hagas. Toca el nombre para más opciones.", "Tap the box when you do it. Tap the name for more options.", "Toque no quadrado quando fizer. Toque no nome para mais opções.")), 13.5f), lp(top = 8))
         if (complete) addView(button(tr("compartir mi logro", "share my progress", "compartilhar minha conquista")) { startActivity(android.content.Intent(this@today, CardActivity::class.java)) }, lp(top = 12))
         if (plan.overdue(today, java.time.LocalDateTime.now()).isNotEmpty())
             addView(button(tr("avisarle a ${plan.prefs.contact.ifBlank { "mi pareja" }}", "message ${plan.prefs.contact.ifBlank { "my partner" }}", "avisar ${plan.prefs.contact.ifBlank { "meu par" }}")) { try { Share.help(this@today) } catch (_: Exception) { problem(tr("No se pudo abrir WhatsApp.", "Couldn't open WhatsApp.", "Não foi possível abrir o WhatsApp.")) } }, lp(top = 12))
-        addView(button(tr("+ agregar medicamento", "+ add medicine", "+ adicionar medicamento"), false) { editMed(null) }, lp(top = 10))
+        addView(button((if (MEDICAL) tr("+ agregar medicamento", "+ add medicine", "+ adicionar medicamento") else tr("+ agregar hábito", "+ add habit", "+ adicionar hábito")), false) { editMed(null) }, lp(top = 10))
     }
 
-    plan.visits.filter { it.at < LocalDateTime.now().plusDays(7) }.take(2).ifEmpty { null }?.let { l ->
-        card(box, tr("Se acerca", "Coming up", "Em breve")) { l.forEachIndexed { i, v -> addView(visitRow(v), lp(top = if (i > 0) 6 else 0)) } } }
+    upcoming(box)
     feelCard(box, today)
 
     if (plan.prefs.widgetTip && plan.activeMeds.isNotEmpty() && !hasWidget()) card(box, tr("Ponlo en tu pantalla de inicio", "Put it on your home screen", "Coloque na sua tela inicial")) {
-        addView(text(tr("Así marcas tus tomas con un toque, sin abrir la app.", "Mark your doses with one tap, without opening the app.", "Assim você marca suas doses com um toque, sem abrir o app."), 14f))
+        addView(text((if (MEDICAL) tr("Así marcas tus tomas con un toque, sin abrir la app.", "Mark your doses with one tap, without opening the app.", "Assim você marca suas doses com um toque, sem abrir o app.") else tr("Así marcas tus hábitos con un toque, sin abrir la app.", "Mark your habits with one tap, without opening the app.", "Assim você marca seus hábitos com um toque, sem abrir o app.")), 14f))
         addView(button(tr("poner el widget", "add the widget", "colocar o widget")) { pinWidget(PillWidget::class.java) }, lp(top = 10))
         addView(button(tr("ahora no", "not now", "agora não"), false) { prefs { copy(widgetTip = false) } }, lp(top = 6))
     }
 
-    plan.activeMeds.filter { it.isLow }.forEach { m ->
+    if (MEDICAL) plan.activeMeds.filter { it.isLow }.forEach { m ->
         box.addView(tap(row().apply { setPadding(dp(14), dp(12), dp(14), dp(12)); addView(icon(MED_ICONS[m.icon].second, 24, MED_COLORS[m.color]), lp(24, 24))
             addView(text(tr("${if (m.stock == 1) "Queda" else "Quedan"} ${m.stock} de ${m.name}. Toca para actualizar.", "${m.stock} ${m.name} left. Tap to update.", "${if (m.stock == 1) "Resta" else "Restam"} ${m.stock} de ${m.name}. Toque para atualizar."), 14f, t.title), lp(0, weight = 1f, start = 10)) }, t.slot) { editMed(m.id) }, lp(top = 12))
     }
@@ -142,7 +144,7 @@ private fun MainActivity.redeem() {
 
 fun MainActivity.doseRow(day: LocalDate, x: Dose): View = ui.run {
     val med = plan.meds.firstOrNull { it.id == x.medId }
-    val state = when (x.status) { Status.TAKEN -> x.at?.let { tr("tomada ${formatTime(it.toLocalTime())}", "taken ${formatTime(it.toLocalTime())}", "tomada ${formatTime(it.toLocalTime())}") } ?: tr("tomada", "taken", "tomada"); Status.SKIPPED -> tr("omitida", "skipped", "pulada"); else -> if (day < Store.today()) tr("sin registrar", "not logged", "sem registro") else tr("pendiente", "pending", "pendente") }
+    val state = when (x.status) { Status.TAKEN -> x.at?.let { (if (MEDICAL) tr("tomada ${formatTime(it.toLocalTime())}", "taken ${formatTime(it.toLocalTime())}", "tomada ${formatTime(it.toLocalTime())}") else tr("hecho ${formatTime(it.toLocalTime())}", "done ${formatTime(it.toLocalTime())}", "feito ${formatTime(it.toLocalTime())}")) } ?: (if (MEDICAL) tr("tomada", "taken", "tomada") else tr("hecho", "done", "feito")); Status.SKIPPED -> (if (MEDICAL) tr("omitida", "skipped", "pulada") else tr("omitido", "skipped", "pulado")); else -> if (day < Store.today()) tr("sin registrar", "not logged", "sem registro") else tr("pendiente", "pending", "pendente") }
     row().apply {
         background = box(t.slot)
         addView(tap(row().apply {
@@ -154,7 +156,7 @@ fun MainActivity.doseRow(day: LocalDate, x: Dose): View = ui.run {
             }, lp(0, weight = 1f, start = 11))
         }, t.slot, tr("${x.name}, ${formatTime(x.time)}, $state. Editar registro", "${x.name}, ${formatTime(x.time)}, $state. Edit entry", "${x.name}, ${formatTime(x.time)}, $state. Editar registro")) { doseMenu(day, x) }, lp(0, weight = 1f))
         val undo = x.status != Status.PENDING
-        addView(tap(LinearLayout(a).apply { gravity = Gravity.CENTER; addView(image(Art(t, d).status(x.status, dp(30))), lp(30, 30)) }, t.slot, if (undo) tr("Deshacer ${x.name}", "Undo ${x.name}", "Desfazer ${x.name}") else tr("Marcar ${x.name} como tomada", "Mark ${x.name} as taken", "Marcar ${x.name} como tomada")) {
+        addView(tap(LinearLayout(a).apply { gravity = Gravity.CENTER; addView(image(Art(t, d).status(x.status, dp(30))), lp(30, 30)) }, t.slot, if (undo) tr("Deshacer ${x.name}", "Undo ${x.name}", "Desfazer ${x.name}") else (if (MEDICAL) tr("Marcar ${x.name} como tomada", "Mark ${x.name} as taken", "Marcar ${x.name} como tomada") else tr("Marcar ${x.name} como hecho", "Mark ${x.name} as done", "Marcar ${x.name} como feito"))) {
             if (day == Store.today()) { Reminders.cancel(a, x.key); change { it.mark(day, x.key, if (undo) Status.PENDING else Status.TAKEN, LocalDateTime.now().withNano(0)) } } else doseMenu(day, x)
         }, lp(54, 54))
     }
@@ -165,16 +167,16 @@ fun MainActivity.doseMenu(day: LocalDate, x: Dose) {
     val today = day == Store.today(); val now = LocalDateTime.now().withNano(0); val planned = momentOf(day, x.time)
     fun set(s: Status, at: LocalDateTime? = null) { Reminders.cancel(this, x.key); change { it.mark(day, x.key, s, at) } }
     val options = buildList<Pair<String, () -> Unit>> {
-        if (today) add(tr("La tomé ahora", "I took it now", "Tomei agora") to { set(Status.TAKEN, now) })
-        if (planned <= now) add(tr("La tomé a las ${formatTime(x.time)}", "I took it at ${formatTime(x.time)}", "Tomei às ${formatTime(x.time)}") to { set(Status.TAKEN, planned) })
-        add(tr("La tomé a otra hora…", "I took it at another time…", "Tomei em outro horário…") to {
+        if (today) add((if (MEDICAL) tr("La tomé ahora", "I took it now", "Tomei agora") else tr("Lo hice ahora", "I did it now", "Fiz agora")) to { set(Status.TAKEN, now) })
+        if (planned <= now) add((if (MEDICAL) tr("La tomé a las ${formatTime(x.time)}", "I took it at ${formatTime(x.time)}", "Tomei às ${formatTime(x.time)}") else tr("Lo hice a las ${formatTime(x.time)}", "I did it at ${formatTime(x.time)}", "Fiz às ${formatTime(x.time)}")) to { set(Status.TAKEN, planned) })
+        add((if (MEDICAL) tr("La tomé a otra hora…", "I took it at another time…", "Tomei em outro horário…") else tr("Lo hice a otra hora…", "I did it at another time…", "Fiz em outro horário…")) to {
             val t = (x.at ?: if (today) now else planned).toLocalTime()
             TimePickerDialog(this@doseMenu, { _, h, m ->
                 val at = momentOf(day, LocalTime.of(h, m))
                 if (at > LocalDateTime.now()) toast(tr("Esa hora todavía no llega", "That time hasn't come yet", "Esse horário ainda não chegou")) else set(Status.TAKEN, at)
             }, t.hour, t.minute, Lang.now == Lang.PT).show()
         })
-        if (x.status != Status.SKIPPED) add(tr("Omitida", "Skipped", "Pulada") to { set(Status.SKIPPED) })
+        if (x.status != Status.SKIPPED) add((if (MEDICAL) tr("Omitida", "Skipped", "Pulada") else tr("Omitido", "Skipped", "Pulado")) to { set(Status.SKIPPED) })
         plan.meds.firstOrNull { it.id == x.medId }?.let { m -> add(tr("Editar ${m.name}…", "Edit ${m.name}…", "Editar ${m.name}…") to { editMed(m.id) }) }
         if (x.status != Status.PENDING) add((if (today) tr("Dejar pendiente", "Leave pending", "Deixar pendente") else tr("Quitar el registro", "Remove the entry", "Remover o registro")) to { set(Status.PENDING) })
     }
@@ -204,27 +206,21 @@ fun MainActivity.calendar(box: LinearLayout) = ui.run {
     fun stat(value: String, label: String) = column(12).apply { background = box(t.card); addView(text(value, 24f, t.title, true)); addView(text(label, 13f)) }
     fun pair(x: View, y: View) = box.addView(row().apply { addView(x, lp(0, weight = 1f)); addView(y, lp(0, weight = 1f, start = 10)) }, lp(top = 10))
     pair(stat("${s.current}", tr("Racha actual", "Current streak", "Sequência atual")), stat("${s.best}", tr("Racha más larga", "Longest streak", "Maior sequência")))
-    pair(stat("${s.total}", tr("Días completados", "Days completed", "Dias completados")), stat(m.percent?.let { "$it %" } ?: "—", tr("Cumplimiento del mes", "This month's adherence", "Adesão do mês")))
+    pair(stat("${s.total}", tr("Días completados", "Days completed", "Dias completados")), stat(m.percent?.let { "$it %" } ?: "—", (if (MEDICAL) tr("Cumplimiento del mes", "This month's adherence", "Adesão do mês") else tr("Cumplido este mes", "Done this month", "Cumprido no mês"))))
 
     card(box, tr("Resumen", "Summary", "Resumo")) {
         addView(choice(listOf(tr("Semana", "Week", "Semana") to 0, tr("Mes", "Month", "Mês") to 1, tr("Año", "Year", "Ano") to 2), period) { period = it; render(true) })
         val (x, y) = when (period) { 0 -> weekOf(today); 1 -> from to to; else -> yearOf(month) }
         val r = plan.summary(x, y, today)
         addView(text(when (period) { 0 -> tr("Esta semana", "This week", "Esta semana"); 1 -> month.format(MONTH_DATE).cap(); else -> "${month.year}" } + tr(": ${r.percent?.let { "$it %" } ?: "sin datos"}", ": ${r.percent?.let { "$it%" } ?: "no data"}", ": ${r.percent?.let { "$it%" } ?: "sem dados"}"), 17f, t.title, true), lp(top = 12))
-        addView(text(tr("${plural(r.completeDays, "día completo", "días completos")} · ${plural(r.taken, "toma", "tomas")} · ${plural(r.skipped, "omitida", "omitidas")} · ${r.missed} sin registrar", "${plural(r.completeDays, "completed day", "completed days")} · ${plural(r.taken, "dose", "doses")} · ${r.skipped} skipped · ${r.missed} not logged", "${plural(r.completeDays, "dia completo", "dias completos")} · ${plural(r.taken, "dose", "doses")} · ${plural(r.skipped, "pulada", "puladas")} · ${r.missed} sem registro"), 13.5f), lp(top = 3))
+        addView(text((if (MEDICAL) tr("${plural(r.completeDays, "día completo", "días completos")} · ${plural(r.taken, "toma", "tomas")} · ${plural(r.skipped, "omitida", "omitidas")} · ${r.missed} sin registrar", "${plural(r.completeDays, "completed day", "completed days")} · ${plural(r.taken, "dose", "doses")} · ${r.skipped} skipped · ${r.missed} not logged", "${plural(r.completeDays, "dia completo", "dias completos")} · ${plural(r.taken, "dose", "doses")} · ${plural(r.skipped, "pulada", "puladas")} · ${r.missed} sem registro") else tr("${plural(r.completeDays, "día completo", "días completos")} · ${plural(r.taken, "hecho", "hechos")} · ${plural(r.skipped, "omitido", "omitidos")} · ${r.missed} sin registrar", "${plural(r.completeDays, "completed day", "completed days")} · ${r.taken} done · ${r.skipped} skipped · ${r.missed} not logged", "${plural(r.completeDays, "dia completo", "dias completos")} · ${plural(r.taken, "feito", "feitos")} · ${plural(r.skipped, "pulado", "pulados")} · ${r.missed} sem registro")), 13.5f), lp(top = 3))
         addView(bars(when (period) {
             0 -> (0L..6).map { x.plusDays(it) }.map { "${WEEK_LETTERS[it.dayOfWeek.value - 1]}" to plan.summary(it, it, today).percent }
             1 -> (1..to.dayOfMonth step 7).map { n -> val e = minOf(n + 6, to.dayOfMonth); "$n–$e" to plan.summary(from.withDayOfMonth(n), from.withDayOfMonth(e), today).percent }
             else -> (1..12).map { n -> val q = monthOf(LocalDate.of(month.year, n, 1)); tr("EFMAMJJASOND", "JFMAMJJASOND", "JFMAMJJASOND")[n - 1].toString() to plan.summary(q.first, q.second, today).percent }
         }), lp(top = 12))
     }
-    card(box, tr("Tu ánimo este mes", "Your mood this month", "Seu humor neste mês")) {
-        val n = plan.feelCounts(from, to)
-        if (n.sum() == 0) addView(text(tr("Elige una carita en Inicio y aquí verás cómo te has sentido.", "Pick a face on Home and you'll see how you've been feeling here.", "Escolha uma carinha no Início e aqui você verá como tem se sentido."), 14f))
-        else addView(row().apply { FEEL_FACES.forEachIndexed { i, f -> addView(column().apply {
-            gravity = Gravity.CENTER; contentDescription = "${feelLabel(i + 1)}: ${plural(n[i], tr("día", "day", "dia"), tr("días", "days", "dias"))}"
-            addView(icon(f, 38, FEEL_COLORS[i]).apply { alpha = if (n[i] == 0) .35f else 1f }, lp(38, 38)); addView(text("${n[i]}", 16f, t.title, true, true), lp(top = 4)) }, lp(0, weight = 1f)) } })
-    }
+    feelMonth(box, from, to)
     card(box, tr("Horarios que más se te pasan", "Times you miss most", "Horários que você mais esquece")) {
         val f = plan.forgotten(from, to, today)
         if (f.isEmpty()) addView(text(tr("Ninguno este mes.", "None this month.", "Nenhum neste mês."), 14f)) else f.forEach { addView(text(tr("${formatTime(it.time)}: ${it.missed} de ${it.total} sin registrar", "${formatTime(it.time)}: ${it.missed} of ${it.total} not logged", "${formatTime(it.time)}: ${it.missed} de ${it.total} sem registro"), 15f, t.title), lp(top = 3)) }
@@ -232,75 +228,18 @@ fun MainActivity.calendar(box: LinearLayout) = ui.run {
     }
     card(box, tr("Exportar", "Export", "Exportar")) {
         addView(button(tr("informe del mes en PDF", "monthly report as PDF", "relatório do mês em PDF")) { exportPdf() }); addView(button(tr("historial en CSV", "history as CSV", "histórico em CSV"), false) { exportCsv() }, lp(top = 8))
-        addView(text(tr("Estos archivos incluyen los nombres de tus medicamentos.", "These files include the names of your medicines.", "Estes arquivos incluem os nomes dos seus medicamentos."), 12.5f), lp(top = 8))
+        addView(text((if (MEDICAL) tr("Estos archivos incluyen los nombres de tus medicamentos.", "These files include the names of your medicines.", "Estes arquivos incluem os nomes dos seus medicamentos.") else tr("Estos archivos incluyen los nombres de tus hábitos.", "These files include the names of your habits.", "Estes arquivos incluem os nomes dos seus hábitos.")), 12.5f), lp(top = 8))
     }
 }
 
-// ---------------------------------------------------------------- Ánimo y citas
-
-/** Las cinco caritas; la elegida queda marcada. */
-private fun MainActivity.faces(now: Int?, size: Int = 44, pick: (Int) -> Unit) = ui.row().apply {
-    FEEL_FACES.forEachIndexed { i, s -> val on = now == i + 1
-        addView(ui.tap(ui.column(4).apply { gravity = Gravity.CENTER; isSelected = on
-            addView(ui.icon(s, size, FEEL_COLORS[i]), ui.lp(size, size)); addView(ui.text(feelLabel(i + 1), 11f, if (on) ui.t.title else ui.t.text, on, true).apply { maxLines = 1 }, ui.lp(top = 2))
-        }, ui.t.card, feelLabel(i + 1) + if (on) tr(", elegido", ", selected", ", selecionado") else "") { pick(i + 1) }.apply { background = ui.box(if (on) ui.t.slot else ui.t.card) }, ui.lp(0, weight = 1f)) }
-}
-
-private fun MainActivity.feelCard(box: LinearLayout, today: LocalDate) = ui.run {
-    val now = plan.feels[today]
-    card(box, tr("¿Cómo te sientes hoy?", "How do you feel today?", "Como você está hoje?")) {
-        addView(faces(now?.level) { n -> change { it.feel(today, Feel(n, now?.note.orEmpty())) } })
-        if (now != null) addView(setting(now.note.ifBlank { tr("Agregar una nota", "Add a note", "Adicionar uma nota") }, if (now.note.isBlank()) "+" else tr("Editar", "Edit", "Editar")) { editFeel(today) }, lp(top = 8))
-    }
-}
-
-/** Corrige el ánimo y la nota de cualquier día. */
-private fun MainActivity.editFeel(day: LocalDate): Unit = ui.run {
-    var now = plan.feels[day] ?: Feel(3)
-    lateinit var dialog: AlertDialog
-    val field = input(now.note, tr("¿Qué pasó hoy?", "What happened today?", "O que aconteceu hoje?"), InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES or InputType.TYPE_TEXT_FLAG_MULTI_LINE) { now = now.copy(note = it.take(MAX_NOTE)) }
-        .apply { isSingleLine = false; maxLines = 5; setPadding(dp(14), dp(12), dp(14), dp(12)); filters = arrayOf(android.text.InputFilter.LengthFilter(MAX_NOTE)) }
-    val holder = column()
-    fun paint() { holder.removeAllViews(); holder.addView(faces(now.level, 38) { now = now.copy(level = it); paint() }) }
-    paint()
-    val body = column(16).apply {
-        addView(text(day.format(DAY_DATE).cap(), 19f, t.title, true)); addView(holder, lp(top = 10)); addView(field, lp(top = 10))
-        addView(text(tr("Tu diario se queda en este teléfono y no sale en los informes.", "Your diary stays on this phone and isn't included in reports.", "Seu diário fica neste celular e não aparece nos relatórios."), 12.5f), lp(top = 8))
-        addView(button(tr("guardar", "save", "salvar")) { dialog.dismiss(); change { it.feel(day, now) } }, lp(top = 12))
-        if (plan.feels[day] != null) addView(button(tr("borrar", "delete", "apagar"), false) { dialog.dismiss(); change { it.feel(day, null) } }, lp(top = 8))
-        addView(button(tr("cancelar", "cancel", "cancelar"), false) { dialog.dismiss() }, lp(top = 8))
-    }
-    dialog = AlertDialog.Builder(a, dialogTheme).setView(android.widget.ScrollView(a).apply { addView(body) }).create()
-    dialog.show(); dialog.window?.setBackgroundDrawable(box(t.card))
-}
-
-private fun MainActivity.visitRow(v: Visit) = ui.run {
-    val late = v.at < LocalDateTime.now()
-    tap(row().apply {
-        setPadding(dp(12), dp(9), dp(12), dp(9)); addView(icon(if (v.kind == VisitKind.VISIT) Icons.calendar else MED_ICONS[3].second, 26, if (v.kind == VisitKind.VISIT) t.lit else MED_COLORS[3]), lp(26, 26))
-        addView(column().apply {
-            addView(text(if (v.kind == VisitKind.VISIT) v.title else tr("Renovar: ${v.title}", "Renew: ${v.title}", "Renovar: ${v.title}"), 16f, t.title))
-            addView(text((if (late) tr("Ya pasó · ", "Past · ", "Já passou · ") else "") + whenText(v.at, LocalDate.now()).cap(), 13f))
-        }, lp(0, weight = 1f, start = 11))
-    }, t.slot) { editVisit(v.id) }
-}
-
-private fun MainActivity.visitCard(box: LinearLayout) = ui.run {
-    card(box, tr("Citas y recetas", "Appointments and prescriptions", "Consultas e receitas")) {
-        if (plan.visits.isEmpty()) addView(text(tr("Anota tus citas y cuándo renovar una receta. ${plan.prefs.petName} te avisa antes.", "Save your appointments and when to renew a prescription. ${plan.prefs.petName} reminds you ahead of time.", "Anote suas consultas e quando renovar uma receita. ${plan.prefs.petName} avisa antes."), 14f))
-        plan.visits.forEachIndexed { i, v -> addView(visitRow(v), lp(top = if (i > 0) 6 else 0)) }
-        addView(button(tr("+ agregar", "+ add", "+ adicionar"), plan.visits.isEmpty()) { editVisit(null) }, lp(top = 10))
-    }
-}
-
-fun MainActivity.exportPdf() { val p = plan; val m = month; export("pill-and-purr-${m.format(DateTimeFormatter.ofPattern("yyyy-MM"))}.pdf", "application/pdf") { Report.pdf(p, m, Store.today(), it) } }
-fun MainActivity.exportCsv() { val p = plan; export(tr("pill-and-purr-historial.csv", "pill-and-purr-history.csv", "pill-and-purr-historico.csv"), "text/csv") { it.write(Report.csv(p, Store.today()).toByteArray()) } }
+fun MainActivity.exportPdf() { val p = plan; val m = month; export("${FILES}-${m.format(DateTimeFormatter.ofPattern("yyyy-MM"))}.pdf", "application/pdf") { Report.pdf(p, m, Store.today(), it) } }
+fun MainActivity.exportCsv() { val p = plan; export(tr("${FILES}-historial.csv", "${FILES}-history.csv", "${FILES}-historico.csv"), "text/csv") { it.write(Report.csv(p, Store.today()).toByteArray()) } }
 
 private fun MainActivity.dayCell(day: LocalDate, today: LocalDate): View = ui.run {
     val l = plan.days[day].orEmpty(); val done = plan.isComplete(day); val some = l.any { it.status == Status.TAKEN }
-    val visit = plan.visitsOn(day).isNotEmpty()
+    val visit = MEDICAL && plan.visitsOn(day).isNotEmpty()
     val cell = text("${day.dayOfMonth}${if (visit) "•" else ""}", 14f, if (done) t.bg else if (day <= today) t.title else if (visit) t.lit else t.off, day == today || (visit && day > today), true)
-    if (day <= today || visit) tap(cell, 0, tr("${day.format(DAY_DATE)}, ${if (l.isEmpty()) "sin tomas" else if (done) "completo" else "${l.count { it.status == Status.TAKEN }} de ${l.size}"}", "${day.format(DAY_DATE)}, ${if (l.isEmpty()) "no doses" else if (done) "completed" else "${l.count { it.status == Status.TAKEN }} of ${l.size}"}", "${day.format(DAY_DATE)}, ${if (l.isEmpty()) "sem doses" else if (done) "completo" else "${l.count { it.status == Status.TAKEN }} de ${l.size}"}")) { dayDialog(day) }
+    if (day <= today || visit) tap(cell, 0, (if (MEDICAL) tr("${day.format(DAY_DATE)}, ${if (l.isEmpty()) "sin tomas" else if (done) "completo" else "${l.count { it.status == Status.TAKEN }} de ${l.size}"}", "${day.format(DAY_DATE)}, ${if (l.isEmpty()) "no doses" else if (done) "completed" else "${l.count { it.status == Status.TAKEN }} of ${l.size}"}", "${day.format(DAY_DATE)}, ${if (l.isEmpty()) "sem doses" else if (done) "completo" else "${l.count { it.status == Status.TAKEN }} de ${l.size}"}") else tr("${day.format(DAY_DATE)}, ${if (l.isEmpty()) "sin hábitos" else if (done) "completo" else "${l.count { it.status == Status.TAKEN }} de ${l.size}"}", "${day.format(DAY_DATE)}, ${if (l.isEmpty()) "no habits" else if (done) "completed" else "${l.count { it.status == Status.TAKEN }} of ${l.size}"}", "${day.format(DAY_DATE)}, ${if (l.isEmpty()) "sem hábitos" else if (done) "completo" else "${l.count { it.status == Status.TAKEN }} de ${l.size}"}"))) { dayDialog(day) }
     val inner = when { done -> box(t.lit); some -> box(t.card, t.lit); l.isNotEmpty() && day < today -> box(t.slot); day == today -> box(t.card, t.off); else -> null }
     cell.background = inner?.let { android.graphics.drawable.InsetDrawable(it, dp(2)) }
     cell
@@ -310,9 +249,8 @@ private fun MainActivity.dayDialog(day: LocalDate) {
     val l = plan.doses(day)
     val b = AlertDialog.Builder(this).setTitle(day.format(DAY_DATE).cap()).setNegativeButton(tr("Cerrar", "Close", "Fechar"), null)
     val items = l.map { x ->
-        "${x.name} · ${formatTime(x.time)}\n" + when (x.status) { Status.TAKEN -> tr("Tomada", "Taken", "Tomada") + (x.at?.let { tr(" a las ${formatTime(it.toLocalTime())}", " at ${formatTime(it.toLocalTime())}", " às ${formatTime(it.toLocalTime())}") } ?: ""); Status.SKIPPED -> tr("Omitida", "Skipped", "Pulada"); else -> if (day < Store.today()) tr("Sin registrar", "Not logged", "Sem registro") else tr("Pendiente", "Pending", "Pendente") } to { doseMenu(day, x) }
-    } + plan.visitsOn(day).map { v -> "${v.title}\n${formatTime(v.at.toLocalTime())}" to { editVisit(v.id) } } +
-        if (day > Store.today()) emptyList() else listOf((plan.feels[day]?.let { tr("Ánimo: ", "Mood: ", "Humor: ") + feelLabel(it.level) + if (it.note.isBlank()) "" else "\n${it.note}" } ?: tr("+ Agregar cómo te sentiste", "+ Add how you felt", "+ Adicionar como você se sentiu")) to { editFeel(day) })
+        "${x.name} · ${formatTime(x.time)}\n" + when (x.status) { Status.TAKEN -> (if (MEDICAL) tr("Tomada", "Taken", "Tomada") else tr("Hecho", "Done", "Feito")) + (x.at?.let { tr(" a las ${formatTime(it.toLocalTime())}", " at ${formatTime(it.toLocalTime())}", " às ${formatTime(it.toLocalTime())}") } ?: ""); Status.SKIPPED -> (if (MEDICAL) tr("Omitida", "Skipped", "Pulada") else tr("Omitido", "Skipped", "Pulado")); else -> if (day < Store.today()) tr("Sin registrar", "Not logged", "Sem registro") else tr("Pendiente", "Pending", "Pendente") } to { doseMenu(day, x) }
+    } + dayExtras(day)
     b.setItems(items.map { it.first }.toTypedArray()) { _, i -> items[i].second() }.show()
 }
 
@@ -327,7 +265,7 @@ fun MainActivity.rewards(box: LinearLayout) = ui.run {
         cafeProgress(this)
         if (cafes > 0) addView(button(tr("canjear por WhatsApp", "redeem on WhatsApp", "resgatar pelo WhatsApp")) { redeem() }, lp(top = 12))
         if (plan.prefs.phone.isBlank()) addView(setting(tr("¿Quién te lo invita?", "Who's treating you?", "Quem vai te dar?"), tr("Elegir contacto", "Choose contact", "Escolher contato")) { pickContact() }, lp(top = 10))
-        addView(text(tr("Ganas uno por cada ${plan.prefs.prizeDays} días seguidos con todas tus tomas. Si falta una, la racha se corta y las casillas vuelven a cero. Los que ya ganaste se quedan.", "You earn one for every ${plan.prefs.prizeDays} days in a row with all your doses. Miss one and the streak and boxes go back to zero. Rewards you've earned are yours to keep.", "Você ganha um a cada ${plan.prefs.prizeDays} dias seguidos com todas as doses. Se faltar uma, a sequência e as casas voltam a zero. Os que você já ganhou ficam."), 13f), lp(top = 10))
+        addView(text((if (MEDICAL) tr("Ganas uno por cada ${plan.prefs.prizeDays} días seguidos con todas tus tomas. Si falta una, la racha se corta y las casillas vuelven a cero. Los que ya ganaste se quedan.", "You earn one for every ${plan.prefs.prizeDays} days in a row with all your doses. Miss one and the streak and boxes go back to zero. Rewards you've earned are yours to keep.", "Você ganha um a cada ${plan.prefs.prizeDays} dias seguidos com todas as doses. Se faltar uma, a sequência e as casas voltam a zero. Os que você já ganhou ficam.") else tr("Ganas uno por cada ${plan.prefs.prizeDays} días seguidos con todos tus hábitos. Si falta uno, la racha se corta y las casillas vuelven a cero. Los que ya ganaste se quedan.", "You earn one for every ${plan.prefs.prizeDays} days in a row with all your habits done. Miss one and the streak and boxes go back to zero. Rewards you've earned are yours to keep.", "Você ganha um a cada ${plan.prefs.prizeDays} dias seguidos com todos os hábitos. Se faltar um, a sequência e as casas voltam a zero. Os que você já ganhou ficam.")), 13f), lp(top = 10))
     }
     card(box, tr("Tu premio", "Your reward", "Seu prêmio")) {
         val q = plan.prefs
@@ -406,10 +344,10 @@ fun MainActivity.settings(box: LinearLayout) = ui.run {
     fun LinearLayout.put(v: View, top: Int = 6) = addView(v, lp(top = top))
     box.addView(text(tr("Configuración", "Settings", "Configurações"), 28f, t.title, true))
     card(box, tr("Tu gato", "Your cat", "Seu gato")) { catPicker(this) }
-    card(box, tr("Medicamentos y suplementos", "Medicines and supplements", "Medicamentos e suplementos")) {
+    card(box, (if (MEDICAL) tr("Medicamentos y suplementos", "Medicines and supplements", "Medicamentos e suplementos") else tr("Tus hábitos", "Your habits", "Seus hábitos"))) {
         fun line(m: Med) = tap(row().apply {
             setPadding(dp(12), dp(10), dp(12), dp(10)); addView(icon(MED_ICONS[m.icon].second, 28, MED_COLORS[m.color]), lp(28, 28))
-            addView(column().apply { addView(text(listOf(m.name, m.dose).filter { it.isNotBlank() }.joinToString(" · "), 16f, t.title)); addView(text(m.scheduleText().cap() + (m.stock?.let { if (it == 1) tr(" · queda 1", " · 1 left", " · resta 1") else tr(" · quedan $it", " · $it left", " · restam $it") } ?: ""), 13f)) }, lp(0, weight = 1f, start = 11))
+            addView(column().apply { addView(text(listOf(m.name, m.dose).filter { it.isNotBlank() }.joinToString(" · "), 16f, t.title)); addView(text(m.scheduleText().cap() + (m.stock?.takeIf { MEDICAL }?.let { if (it == 1) tr(" · queda 1", " · 1 left", " · resta 1") else tr(" · quedan $it", " · $it left", " · restam $it") } ?: ""), 13f)) }, lp(0, weight = 1f, start = 11))
             alpha = if (m.archived) .65f else 1f
         }, t.slot) { editMed(m.id) }
         plan.activeMeds.forEach { put(line(it)) }
@@ -417,10 +355,10 @@ fun MainActivity.settings(box: LinearLayout) = ui.run {
         val old = plan.meds.filter { it.archived }
         if (old.isNotEmpty()) { put(text(tr("Archivados", "Archived", "Arquivados"), 14f), 14); old.forEach { put(line(it)) } }
     }
-    if (!Plus.on(a)) card(box, "Pill & Purr Plus") {
+    if (!Plus.on(a)) card(box, "${APP} Plus") {
         Plus.perks.forEachIndexed { i, x -> addView(text("•  $x", 14.5f), lp(top = if (i > 0) 4 else 0)) }
         put(button(Plus.price?.let { tr("ver Plus · $it", "see Plus · $it", "ver Plus · $it") } ?: tr("ver Plus", "see Plus", "ver Plus")) { Plus.offer(ui) }, 12)
-        put(button(tr("ya lo compré: restaurar", "already bought it: restore", "já comprei: restaurar"), false) { Plus.restore(ui) })
+        put(button(tr("ya lo compré: restaurar", "already bought it: restore", "já comprei: restaurar"), false) { Plus.restore(ui) }.apply { setOnLongClickListener { Plus.review(ui); true } })
     }
     section(tr("Tú y tu contacto", "You and your contact", "Você e seu contato"), listOf(q.name, q.contact).filter { it.isNotBlank() }.joinToString(" · ").ifBlank { tr("nombre, WhatsApp y meta", "name, WhatsApp and goal", "nome, WhatsApp e meta") }) {
         put(setting(tr("Nombre", "Name", "Nome"), q.name.ifBlank { tr("Agregar", "Add", "Adicionar") }) { ask(tr("¿Cómo te llamas?", "What's your name?", "Como você se chama?"), q.name, tr("Tu nombre", "Your name", "Seu nome"), InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_WORDS) { prefs { copy(name = it) } } })
@@ -448,7 +386,7 @@ fun MainActivity.settings(box: LinearLayout) = ui.run {
     section("Widget", tr("tamaño, transparencia y qué muestra", "size, transparency and what it shows", "tamanho, transparência e o que mostra")) {
         put(toggle(tr("Mostrar a ${q.petName}", "Show ${q.petName}", "Mostrar ${q.petName}"), q.widgetCat, tr("El tamaño chico siempre muestra a tu gato", "The small size always shows your cat", "O tamanho pequeno sempre mostra seu gato")) { prefs { copy(widgetCat = it) } }, 0)
         put(toggle(tr("Mostrar casillas del premio", "Show reward boxes", "Mostrar casas do prêmio"), q.widgetCafes, tr("En el tamaño grande", "In the large size", "No tamanho grande")) { prefs { copy(widgetCafes = it) } })
-        put(toggle(tr("Ocultar nombres", "Hide names", "Ocultar nomes"), q.hideNames, tr("Verás «Toma 1», «Toma 2»…", "You'll see “Dose 1”, “Dose 2”…", "Você verá “Dose 1”, “Dose 2”…")) { prefs { copy(hideNames = it) } })
+        put(toggle(tr("Ocultar nombres", "Hide names", "Ocultar nomes"), q.hideNames, (if (MEDICAL) tr("Verás «Toma 1», «Toma 2»…", "You'll see “Dose 1”, “Dose 2”…", "Você verá “Dose 1”, “Dose 2”…") else tr("Verás «Hábito 1», «Hábito 2»…", "You'll see “Habit 1”, “Habit 2”…", "Você verá “Hábito 1”, “Hábito 2”…"))) { prefs { copy(hideNames = it) } })
         put(text(tr("Opacidad del fondo", "Background opacity", "Opacidade do fundo"), 14f), 10)
         put(choice(listOf(100, 85, 70, 50).map { "$it %" to it }, q.widgetOpacity) { prefs { copy(widgetOpacity = it) } })
         put(text(tr("Poner en mi pantalla", "Add to my home screen", "Colocar na minha tela"), 14f), 12)
@@ -459,7 +397,7 @@ fun MainActivity.settings(box: LinearLayout) = ui.run {
         put(toggle(tr("Modo de privacidad", "Privacy mode", "Modo de privacidade"), q.privacy, tr("Oculta nombres en widget y avisos, y bloquea capturas de la app", "Hides names in the widget and reminders, and blocks app screenshots", "Oculta nomes no widget e nos avisos, e bloqueia capturas de tela do app")) { prefs { copy(privacy = it) } })
     }
     section(tr("Mensajes de ${q.petName}", "${q.petName}'s messages", "Mensagens de ${q.petName}"), if (q.phrases.isEmpty()) tr("escribe frases para tus avisos", "write phrases for your reminders", "escreva frases para seus avisos") else plural(q.phrases.size, tr("frase tuya", "phrase of yours", "frase sua"), tr("frases tuyas", "phrases of yours", "frases suas"))) {
-        put(text(tr("${q.petName} las dirá en los avisos, el widget y el inicio. Por ejemplo: «Te amo, tómate la pastilla».", "${q.petName} will say them in reminders, the widget and Home. For example: “I love you, take your pill”.", "${q.petName} vai dizer nos avisos, no widget e no início. Por exemplo: “Te amo, tome o remédio”."), 13f), 0)
+        put(text((if (MEDICAL) tr("${q.petName} las dirá en los avisos, el widget y el inicio. Por ejemplo: «Te amo, tómate la pastilla».", "${q.petName} will say them in reminders, the widget and Home. For example: “I love you, take your pill”.", "${q.petName} vai dizer nos avisos, no widget e no início. Por exemplo: “Te amo, tome o remédio”.") else tr("${q.petName} las dirá en los avisos, el widget y el inicio. Por ejemplo: «¡Tú puedes, un día más!».", "${q.petName} will say them in reminders, the widget and Home. For example: “You've got this, one more day!”.", "${q.petName} vai dizer nos avisos, no widget e no início. Por exemplo: “Você consegue, mais um dia!”.")), 13f), 0)
         fun write(i: Int) = ask(if (i < 0) tr("Nueva frase", "New phrase", "Nova frase") else tr("Editar frase", "Edit phrase", "Editar frase"), q.phrases.getOrElse(i) { "" }, tr("Escribe algo lindo", "Write something sweet", "Escreva algo carinhoso"), InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES, { if (i < 0 && it.isBlank()) tr("Escribe una frase", "Write a phrase", "Escreva uma frase") else if (it.length > 80) tr("Máximo 80 letras", "80 characters max", "Máximo de 80 letras") else null }) { v ->
             prefs { copy(phrases = if (i < 0) phrases + v else phrases.toMutableList().also { if (v.isBlank()) it.removeAt(i) else it[i] = v }) } }
         q.phrases.forEachIndexed { i, x -> put(tap(text(x, 15f, t.title).apply { setPadding(dp(12), dp(12), dp(12), dp(12)) }, t.slot, tr("$x. Editar", "$x. Edit", "$x. Editar")) { write(i) }) }
@@ -475,13 +413,18 @@ fun MainActivity.settings(box: LinearLayout) = ui.run {
             addView(image(Art(t, d).status(if (x.ok) Status.TAKEN else Status.PENDING, dp(26))), lp(26, 26, start = 10))
         }, t.slot, tr("${x.title}. ${if (x.ok) "Bien" else x.fix}", "${x.title}. ${if (x.ok) "Good" else x.fix}", "${x.title}. ${if (x.ok) "Certo" else x.fix}")) { openSettings(x.settings) }, if (i == 0) 0 else 6) }
         put(button(tr("mandar un aviso de prueba", "send a test reminder", "enviar um aviso de teste")) { Reminders.test(a); toast(tr("Cierra la app: llega en unos 10 segundos", "Close the app: it arrives in about 10 seconds", "Feche o app: chega em uns 10 segundos")) }, 10)
-        put(text(tr("Si no llega, busca Pill & Purr en los ajustes de batería de tu teléfono: déjala sin restricciones y permite que se inicie sola. En Xiaomi, Huawei, Oppo y Samsung suele hacer falta.", "If it doesn't arrive, find Pill & Purr in your phone's battery settings: make it unrestricted and allow it to auto-start. Xiaomi, Huawei, Oppo and Samsung phones often need this.", "Se não chegar, procure Pill & Purr nas configurações de bateria do celular: deixe sem restrições e permita que inicie sozinho. Em Xiaomi, Huawei, Oppo e Samsung costuma ser necessário."), 12.5f), 10)
+        put(text(tr("Si no llega, busca ${APP} en los ajustes de batería de tu teléfono: déjala sin restricciones y permite que se inicie sola. En Xiaomi, Huawei, Oppo y Samsung suele hacer falta.", "If it doesn't arrive, find ${APP} in your phone's battery settings: make it unrestricted and allow it to auto-start. Xiaomi, Huawei, Oppo and Samsung phones often need this.", "Se não chegar, procure ${APP} nas configurações de bateria do celular: deixe sem restrições e permita que inicie sozinho. Em Xiaomi, Huawei, Oppo e Samsung costuma ser necessário."), 12.5f), 10)
     }
     section(tr("Copia de seguridad", "Backup", "Backup"), tr("guardar o restaurar", "save or restore", "salvar ou restaurar")) {
-        put(button(tr("guardar copia de seguridad", "save a backup", "salvar backup"), false) { val raw = Codec.encode(plan); export(tr("pill-and-purr-copia-$today.json", "pill-and-purr-backup-$today.json", "pill-and-purr-backup-$today.json"), "application/json") { it.write(raw.toByteArray()) } }, 0)
+        put(button(tr("guardar copia de seguridad", "save a backup", "salvar backup"), false) { val raw = Codec.encode(plan); export(tr("${FILES}-copia-$today.json", "${FILES}-backup-$today.json", "${FILES}-backup-$today.json"), "application/json") { it.write(raw.toByteArray()) } }, 0)
         put(button(tr("restaurar una copia", "restore a backup", "restaurar um backup"), false) { pickBackup() })
         put(text(tr("Todo se guarda solo en este teléfono. Las copias no están cifradas: guárdalas en un lugar seguro.", "Everything is stored only on this phone. Backups aren't encrypted: keep them somewhere safe.", "Tudo fica salvo só neste celular. Os backups não são criptografados: guarde em um lugar seguro."), 12.5f), 10)
     }
-    section(tr("Privacidad", "Privacy", "Privacidade"), tr("qué pasa con tus datos", "what happens to your data", "o que acontece com seus dados")) { PRIVACY.forEachIndexed { i, x -> put(text(x, 14f), if (i == 0) 0 else 10) } }
-    box.addView(text(tr("Pill & Purr registra hábitos. No es un dispositivo médico y no diagnostica, trata, cura ni previene ninguna enfermedad. No recomienda medicamentos ni cambia dosis. Si olvidas una toma, no tomes de más para recuperar la racha: consulta tu receta o a tu médico.", "Pill & Purr logs habits. It is not a medical device and does not diagnose, treat, cure or prevent any medical condition. It doesn't recommend medicines or change doses. If you miss a dose, don't take extra to save your streak: check your prescription or ask your doctor.", "Pill & Purr registra hábitos. Não é um dispositivo médico e não diagnostica, trata, cura nem previne nenhuma doença. Não recomenda medicamentos nem altera doses. Se esquecer uma dose, não tome a mais para recuperar a sequência: consulte sua receita ou seu médico."), 13f), lp(top = 18))
+    section(tr("Privacidad", "Privacy", "Privacidade"), tr("qué pasa con tus datos", "what happens to your data", "o que acontece com seus dados")) {
+        PRIVACY.forEachIndexed { i, x -> put(text(x, 14f), if (i == 0) 0 else 10) }
+        put(button(tr("ver la política completa", "read the full policy", "ver a política completa"), false) {
+            try { a.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(PRIVACY_URL))) } catch (_: ActivityNotFoundException) { problem(PRIVACY_URL) }
+        }, 12)
+    }
+    box.addView(text((if (MEDICAL) tr("${APP} registra hábitos. No es un dispositivo médico y no diagnostica, trata, cura ni previene ninguna enfermedad. No recomienda medicamentos ni cambia dosis. Si olvidas una toma, no tomes de más para recuperar la racha: consulta tu receta o a tu médico.", "${APP} logs habits. It is not a medical device and does not diagnose, treat, cure or prevent any medical condition. It doesn't recommend medicines or change doses. If you miss a dose, don't take extra to save your streak: check your prescription or ask your doctor.", "${APP} registra hábitos. Não é um dispositivo médico e não diagnostica, trata, cura nem previne nenhuma doença. Não recomenda medicamentos nem altera doses. Se esquecer uma dose, não tome a mais para recuperar a sequência: consulte sua receita ou seu médico.") else tr("${APP} te recuerda los hábitos que tú eliges y celebra tu constancia.", "${APP} reminds you of the habits you choose and celebrates your consistency.", "${APP} lembra você dos hábitos que escolher e comemora sua constância.")), 13f), lp(top = 18))
 }

@@ -58,7 +58,7 @@ class CardActivity : Activity() {
         section(tr("Título de la foto", "Photo title", "Título da foto"))
         put(input(s.shownTitle, CardStyle().shownTitle, InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES) { v -> set(false) { copy(title = v.take(40)) } })
         section(tr("Qué mostrar", "What to show", "O que mostrar"))
-        put(toggle(tr("Racha", "Streak", "Sequência"), s.streak) { set { copy(streak = it) } }); put(toggle(tr("Tomas del día", "Today's doses", "Doses do dia"), s.progress, tr("Solo la cantidad, nunca los nombres", "Only the count, never the names", "Só a quantidade, nunca os nomes")) { set { copy(progress = it) } })
+        put(toggle(tr("Racha", "Streak", "Sequência"), s.streak) { set { copy(streak = it) } }); put(toggle((if (MEDICAL) tr("Tomas del día", "Today's doses", "Doses do dia") else tr("Hábitos del día", "Today's habits", "Hábitos do dia")), s.progress, tr("Solo la cantidad, nunca los nombres", "Only the count, never the names", "Só a quantidade, nunca os nomes")) { set { copy(progress = it) } })
         put(toggle(tr("Fecha", "Date", "Data"), s.date) { set { copy(date = it) } })
         if (plan.prefs.name.isNotBlank()) put(toggle(tr("Mi nombre", "My name", "Meu nome"), s.name) { set { copy(name = it) } })
         if (Cat.worn(plan, best).toList().any { it != null }) put(toggle(tr("Sombrero y decoración", "Hat and decoration", "Chapéu e decoração"), s.accessories) { set { copy(accessories = it) } })
@@ -76,7 +76,7 @@ class CardActivity : Activity() {
             addView(column(12).apply {
                 setBackgroundColor(t.card)
                 if (plan.isComplete(today)) addView(button(tr("Enviar por WhatsApp", "Send on WhatsApp", "Enviar pelo WhatsApp")) { send() }, lp())
-                else addView(text(tr("Podrás enviarla cuando completes las tomas de hoy.", "You can send it once you complete today's doses.", "Você poderá enviar quando completar as doses de hoje."), 14f, center = true).apply { minHeight = dp(44); gravity = Gravity.CENTER }, lp())
+                else addView(text((if (MEDICAL) tr("Podrás enviarla cuando completes las tomas de hoy.", "You can send it once you complete today's doses.", "Você poderá enviar quando completar as doses de hoje.") else tr("Podrás enviarla cuando completes los hábitos de hoy.", "You can send it once you complete today's habits.", "Você poderá enviar quando completar os hábitos de hoje.")), 14f, center = true).apply { minHeight = dp(44); gravity = Gravity.CENTER }, lp())
             }, lp())
         }
         window(root); setContentView(root); scroll = sv; show()

@@ -78,20 +78,20 @@ private class WidgetRenderer(private val c: Context, private val p: Plan, privat
         v.setOnClickPendingIntent(android.R.id.background, PillWidget.open(c))
         cat()
         val taken = doses.count { it.status == Status.TAKEN }
-        val low = p.activeMeds.filter { it.isLow }
+        val low = if (MEDICAL) p.activeMeds.filter { it.isLow } else emptyList()
         label(R.id.title, when {
             p.activeMeds.isEmpty() -> tr("¡Hola!", "Hi there!", "Olá!")
             complete && streak.current in MILESTONES -> tr("¡${streak.current} días seguidos!", "${streak.current} days in a row!", "${streak.current} dias seguidos!")
             complete -> tr("¡Día completo!", "All done today!", "Dia completo!")
-            doses.isEmpty() -> tr("Hoy no hay tomas", "No doses today", "Hoje não há doses")
+            doses.isEmpty() -> (if (MEDICAL) tr("Hoy no hay tomas", "No doses today", "Hoje não há doses") else tr("Hoy no hay hábitos", "No habits today", "Hoje não há hábitos"))
             complaint != null -> complaint
             else -> tr("Hoy: $taken de ${doses.size}", "Today: $taken of ${doses.size}", "Hoje: $taken de ${doses.size}")
         }, t.title)
         if (size != Size.SMALL) label(R.id.text, when {
-            p.activeMeds.isEmpty() -> tr("Toca para agregar tus tomas", "Tap to add your doses", "Toque para adicionar suas doses")
+            p.activeMeds.isEmpty() -> (if (MEDICAL) tr("Toca para agregar tus tomas", "Tap to add your doses", "Toque para adicionar suas doses") else tr("Toca para agregar tus hábitos", "Tap to add your habits", "Toque para adicionar seus hábitos"))
             complaint != null -> tr("Hoy: $taken de ${doses.size}", "Today: $taken of ${doses.size}", "Hoje: $taken de ${doses.size}")
             cafes > 0 -> tr("Tienes ${plural(cafes, "premio", "premios")} por canjear", "${plural(cafes, "reward", "rewards")} to redeem", "Você tem ${plural(cafes, "prêmio", "prêmios")} para resgatar")
-            low.isNotEmpty() -> if (hidden || low.size > 1) tr("Queda poco inventario", "Stock is running low", "O estoque está acabando") else tr("${if (low[0].stock == 1) "Queda" else "Quedan"} ${low[0].stock} de ${low[0].name}", "${low[0].stock} ${low[0].name} left", "${if (low[0].stock == 1) "Resta" else "Restam"} ${low[0].stock} de ${low[0].name}")
+            low.isNotEmpty() -> lowText(low, hidden)
             p.streakLost(today) -> tr("Se cortó la racha: 0 de ${p.prefs.prizeDays}", "Streak lost: 0 of ${p.prefs.prizeDays}", "A sequência parou: 0 de ${p.prefs.prizeDays}")
             // La frase propia sale mientras falta alguna toma; al completar vuelve la racha.
             else -> p.prefs.phrase(today.dayOfYear)?.takeIf { !complete && doses.isNotEmpty() } ?: tr("Racha: ${plural(streak.current, "día", "días")}", "Streak: ${plural(streak.current, "day", "days")}", "Sequência: ${plural(streak.current, "dia", "dias")}")
@@ -100,7 +100,7 @@ private class WidgetRenderer(private val c: Context, private val p: Plan, privat
         show(R.id.progress, doses.isNotEmpty())
         if (doses.isNotEmpty()) {
             v.setImageViewBitmap(R.id.progress, art.progress(doses, if (size == Size.SMALL) 130f else 190f))
-            v.setContentDescription(R.id.progress, tr("$taken de ${doses.size} tomas", "$taken of ${doses.size} doses", "$taken de ${doses.size} doses"))
+            v.setContentDescription(R.id.progress, (if (MEDICAL) tr("$taken de ${doses.size} tomas", "$taken of ${doses.size} doses", "$taken de ${doses.size} doses") else tr("$taken de ${doses.size} hábitos", "$taken of ${doses.size} habits", "$taken de ${doses.size} hábitos")))
         }
         val buttons = buttons()
         if (size != Size.SMALL) {
@@ -151,15 +151,15 @@ private class WidgetRenderer(private val c: Context, private val p: Plan, privat
 
     private fun row(d: Dose): RemoteViews {
         val med = p.meds.firstOrNull { it.id == d.medId }
-        val name = if (hidden) tr("Toma ${doses.indexOf(d) + 1}", "Dose ${doses.indexOf(d) + 1}", "Dose ${doses.indexOf(d) + 1}") else d.name
+        val name = if (hidden) (if (MEDICAL) tr("Toma ${doses.indexOf(d) + 1}", "Dose ${doses.indexOf(d) + 1}", "Dose ${doses.indexOf(d) + 1}") else tr("Hábito ${doses.indexOf(d) + 1}", "Habit ${doses.indexOf(d) + 1}", "Hábito ${doses.indexOf(d) + 1}")) else d.name
         val color = if (hidden) t.lit else MED_COLORS[med?.color ?: 0]
         return base(name).apply {
             setImageViewBitmap(R.id.row_icon, Pixel.bitmap(MED_ICONS[if (hidden) 0 else med?.icon ?: 0].second, 66, color))
-            setTextViewText(R.id.row_time, if (d.status == Status.SKIPPED) tr("Omitida", "Skipped", "Pulada") else d.at?.toLocalTime()?.let { shortTime(it) } ?: shortTime(d.time))
+            setTextViewText(R.id.row_time, if (d.status == Status.SKIPPED) (if (MEDICAL) tr("Omitida", "Skipped", "Pulada") else tr("Omitido", "Skipped", "Pulado")) else d.at?.toLocalTime()?.let { shortTime(it) } ?: shortTime(d.time))
             setImageViewBitmap(R.id.row_check, art.status(d.status, 70))
             // Tocar alterna: pendiente → tomada, y registrada → pendiente para corregir un toque accidental.
             val next = if (d.status == Status.PENDING) Status.TAKEN else Status.PENDING
-            setContentDescription(R.id.row_check, if (next == Status.TAKEN) tr("Marcar $name como tomada", "Mark $name as taken", "Marcar $name como tomada") else tr("Deshacer $name", "Undo $name", "Desfazer $name"))
+            setContentDescription(R.id.row_check, if (next == Status.TAKEN) (if (MEDICAL) tr("Marcar $name como tomada", "Mark $name as taken", "Marcar $name como tomada") else tr("Marcar $name como hecho", "Mark $name as done", "Marcar $name como feito")) else tr("Deshacer $name", "Undo $name", "Desfazer $name"))
             setOnClickPendingIntent(R.id.row, PillReceiver.mark(c, today, d.key, next))
         }
     }
@@ -169,7 +169,7 @@ private class WidgetRenderer(private val c: Context, private val p: Plan, privat
         val small = size == Size.SMALL
         val list = buildList {
             if (p.activeMeds.isEmpty()) add(tr("agregar", "add", "adicionar") to PillWidget.open(c))
-            if (small && next != null) add(tr("tomé la de ${shortTime(next.time)}", "took the ${shortTime(next.time)}", "tomei a das ${shortTime(next.time)}") to PillReceiver.mark(c, today, next.key, Status.TAKEN))
+            if (small && next != null) add((if (MEDICAL) tr("tomé la de ${shortTime(next.time)}", "took the ${shortTime(next.time)}", "tomei a das ${shortTime(next.time)}") else tr("hice el de ${shortTime(next.time)}", "did the ${shortTime(next.time)}", "fiz o das ${shortTime(next.time)}")) to PillReceiver.mark(c, today, next.key, Status.TAKEN))
             if (cafes > 0) add((if (small) tr("canjear", "redeem", "resgatar") else tr("canjear premio", "redeem reward", "resgatar prêmio")) to ShareActivity.redeem(c, p.redemptions.size))
             if (complete) add(tr("compartir", "share", "compartilhar") to ShareActivity.day(c))
         }.take(if (small) 1 else 2)

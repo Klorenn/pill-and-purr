@@ -111,7 +111,7 @@ object Codec {
         }
         val days = if (first == null || last == null) emptyMap() else generateSequence(first) { it.plusDays(1) }.takeWhile { it <= last }.associateWith { d ->
             val ids = taken[d].orEmpty()
-            val done = ids.map { id -> meds.firstOrNull { it.id == id }.let { m -> Dose(id, m?.name ?: "Medicamento", "", m?.times?.first() ?: LocalTime.of(9, 0), Status.TAKEN) } }
+            val done = ids.map { id -> meds.firstOrNull { it.id == id }.let { m -> Dose(id, m?.name ?: if (MEDICAL) "Medicamento" else "Hábito", "", m?.times?.first() ?: LocalTime.of(9, 0), Status.TAKEN) } }
             // Un día sellado estaba completo con los medicamentos que había entonces.
             if (d in stamps && done.isNotEmpty()) done else done + meds.filter { it.id !in ids }.map { Dose(it.id, it.name, "", it.times.first()) }
         }
